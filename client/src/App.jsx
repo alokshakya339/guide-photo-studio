@@ -3,7 +3,7 @@ import { Routes, Route } from 'react-router-dom';
 import Layout from './components/Layout.jsx';
 import Home from './pages/Home.jsx';
 import { Portfolio, Category } from './pages/Portfolio.jsx';
-import { Films, Services, About, Contact, NotFound, Privacy } from './pages/Info.jsx';
+import { Films, Services, About, Contact, Privacy } from './pages/Info.jsx';
 import { Blog, Post } from './pages/Blog.jsx';
 import GiftCards from './pages/GiftCards.jsx';
 import InvitePage from './invites/InvitePage.jsx';
@@ -11,6 +11,7 @@ import Invites from './pages/Invites.jsx';
 import { ClientLogin, ClientGallery } from './pages/ClientGallery.jsx';
 import Admin from './pages/Admin.jsx';
 import Careers from './pages/Careers.jsx';
+import { CityOrNotFound } from './pages/City.jsx';
 import { AccountProvider } from './account/AccountContext.jsx';
 import { Login, Register, Forgot, Reset, Verify } from './account/AuthPages.jsx';
 // The account area (incl. the invitation editor) loads only when a customer opens it.
@@ -64,7 +65,7 @@ export default function App() {
             <Route path="account/gift-cards" element={<Wait><RequireAccount><AccountGiftCards /></RequireAccount></Wait>} />
             <Route path="account/profile" element={<Wait><RequireAccount><AccountProfile /></RequireAccount></Wait>} />
             <Route path="account/invitations/:id" element={<Wait><RequireAccount><AccountInvitationEditor /></RequireAccount></Wait>} />
-            <Route path="*" element={<NotFound />} />
+            <Route path="*" element={<CityOrNotFound />} />
           </Route>
         </Routes>
       </AccountProvider>

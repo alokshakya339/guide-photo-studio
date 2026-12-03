@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { SITE } from '../site.js';
+import { useApi } from '../api.js';
 import { useMounted } from './common.jsx';
 import { useAccount } from '../account/AccountContext.jsx';
 import InstallApp from './InstallApp.jsx';
@@ -49,10 +50,12 @@ function ClientGalleryLink({ className = '', onDark }) {
 }
 
 // Desktop header: logo left, links centred, account + booking right (the logo is the way home).
-// Films and Services & Pricing stay out of the header (desktop bar and menu); the footer still links to them.
-const HEADER_HIDDEN = ['/', '/films', '/services'];
+// Services & Pricing stays out of the header; the footer still links to it. Films is in the desktop bar,
+// but not the menu: on phones the bottom tab bar already has it.
+const HEADER_HIDDEN = ['/', '/services'];
+const MENU_HIDDEN = ['/films', '/services']; // the menu keeps Home
 const NAV_DESKTOP = NAV.filter((n) => !HEADER_HIDDEN.includes(n.to));
-const NAV_MENU = NAV.filter((n) => !HEADER_HIDDEN.slice(1).includes(n.to)); // the menu keeps Home
+const NAV_MENU = NAV.filter((n) => !MENU_HIDDEN.includes(n.to));
 
 function Navbar() {
   const mounted = useMounted();
@@ -157,6 +160,9 @@ function Footer() {
   // Home and Contact already end with an enquiry form, so skip the footer's own call-to-action there.
   const showCta = pathname !== '/' && !pathname.startsWith('/contact') && !pathname.startsWith('/careers');
   const F = SITE.footer || {};
+  const cities = useApi('/cities').data || {};
+  const wedCities = cities.wedding || [];
+  const corpCities = cities.corporate || [];
   const strip = (F.strip || []).map((x) => (typeof x === 'string' ? x : x?.src)).filter(Boolean).slice(0, 6);
   const year = new Date().getFullYear();
   const wa = `https://wa.me/${SITE.whatsapp}?text=${encodeURIComponent(`Hi ${SITE.name}, I’d like to check availability for my date.`)}`;
@@ -220,6 +226,19 @@ function Footer() {
           </ul>
         </div>
       </div>
+
+      {(wedCities.length > 0 || corpCities.length > 0) && (
+        <nav className="container footer__cities" aria-label="Photographers by city">
+          {wedCities.length > 0 && <div>
+            <h4>Weddings</h4>
+            <ul>{wedCities.map((c) => <li key={c.slug}><Link to={`/wedding-photographers-in-${c.slug}`}>Wedding photographers in {c.name}</Link></li>)}</ul>
+          </div>}
+          {corpCities.length > 0 && <div>
+            <h4>Corporate events</h4>
+            <ul>{corpCities.map((c) => <li key={c.slug}><Link to={`/corporate-photographers-in-${c.slug}`}>Corporate photography in {c.name}</Link></li>)}</ul>
+          </div>}
+        </nav>
+      )}
 
       <div className="container">
         <p className="footer__wordmark" aria-hidden="true">Guide <em>Photo</em> Studio</p>

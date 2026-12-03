@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { SITE } from '../site.js';
 import { IconClose, IconChevron, IconWhatsApp, IconYoutube, IconInstagram, IconCamera } from './Icons.jsx';
 
-const thumb = (r) => r.thumbnail || `/images/reels/${r.id}.jpg`;
+import { reelImgProps, reelBackdrop } from './reelThumb.js';
 const isIg = (r) => r?.platform === 'instagram';
 const shortUrl = (r) => (isIg(r) ? `https://www.instagram.com/reel/${r.id}/` : `https://www.youtube.com/shorts/${r.id}`);
 const igEmbed = (id) => `https://www.instagram.com/reel/${id}/embed/`;
@@ -126,7 +126,7 @@ export default function ShortsViewer({ reels, start = 0, onClose }) {
 
   return createPortal(
     <div className="shorts" role="dialog" aria-modal="true" aria-label="Reels viewer">
-      <div className="shorts__bg" style={{ backgroundImage: `url(${thumb(current)})` }} aria-hidden="true" />
+      <div className="shorts__bg" style={{ backgroundImage: `url(${reelBackdrop(current)})` }} aria-hidden="true" />
 
       <div className="shorts__top">
         <button className="shorts__iconbtn" onClick={close} aria-label="Close reels"><IconClose /></button>
@@ -146,7 +146,7 @@ export default function ShortsViewer({ reels, start = 0, onClose }) {
             <section key={r.id} className="shorts__slide" data-i={i}>
               <div className="shorts__stage">
                 <div className="shorts__video">
-                  <img src={thumb(r)} alt="" className="shorts__poster" draggable="false" />
+                  <img {...reelImgProps(r)} alt="" className="shorts__poster" draggable="false" />
                   {live && (
                     <iframe
                       ref={(el) => { frames.current[i] = el; }}

@@ -284,6 +284,7 @@ const COLLECTIONS = {
         if (!b.poster) b.poster = `https://i.ytimg.com/vi/${id}/maxresdefault.jpg`;
       }
       if (b.tags != null) b.tags = toList(b.tags);
+      if (b.duration != null) b.duration = String(b.duration).trim().slice(0, 12);
       delete b.youtube;
       return b;
     },

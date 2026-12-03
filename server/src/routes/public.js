@@ -3,6 +3,7 @@ import rateLimit from 'express-rate-limit';
 import { Category, Package, Testimonial, Faq, Inquiry, Job, Application, Setting, Film, Reel, Award, BlogPost } from '../models/index.js';
 import { DEFAULT_SITE } from '../cms/defaults.js';
 import { normalizeGiftCode, GIFT_CODE_RX } from '../giftCodes.js';
+import { CITIES, cityBySlug, CORPORATE_CITIES, corporateBySlug } from '../cities.js';
 
 const router = Router();
 
@@ -18,7 +19,7 @@ router.get('/site', async (_req, res) => {
   res.json({
     ...DEFAULT_SITE,
     ...(doc?.data || {}),
-    films: films.map((f) => ({ id: f.youtubeId, title: f.title, subtitle: f.subtitle, blurb: f.blurb, tags: f.tags, poster: f.poster, previewStart: f.previewStart, previewLength: f.previewLength })),
+    films: films.map((f) => ({ id: f.youtubeId, title: f.title, subtitle: f.subtitle, blurb: f.blurb, tags: f.tags, poster: f.poster, duration: f.duration, previewStart: f.previewStart, previewLength: f.previewLength })),
     reels: reels.filter((r) => r.youtubeId || r.instagramId).map((r) => ({ id: r.platform === 'instagram' ? r.instagramId : r.youtubeId, platform: r.platform || 'youtube', title: r.title, tag: r.tag, thumbnail: r.thumbnail })),
     awards: awards.map(({ _id, title, org, year, category, note, image, link }) => ({ id: _id, title, org, year, category, note, image, link })),
   });
@@ -84,6 +85,22 @@ router.get('/blog/:slug', async (req, res) => {
   const post = await BlogPost.findOne({ slug: String(req.params.slug).toLowerCase(), published: true }).select('-order -__v').lean();
   if (!post) return res.status(404).json({ error: 'Post not found' });
   res.json(post);
+});
+
+/** City landing pages (/wedding-photographers-in-<slug>): the list for links, and one city's full content. */
+router.get('/cities', (_req, res) => {
+  const list = (arr) => arr.map(({ slug, name }) => ({ slug, name }));
+  res.json({ wedding: list(CITIES), corporate: list(CORPORATE_CITIES) });
+});
+router.get('/cities/corporate/:slug', (req, res) => {
+  const c = corporateBySlug(req.params.slug);
+  if (!c) return res.status(404).json({ error: 'Not found' });
+  res.json(c);
+});
+router.get('/cities/:slug', (req, res) => {
+  const c = cityBySlug(req.params.slug);
+  if (!c) return res.status(404).json({ error: 'Not found' });
+  res.json(c);
 });
 
 router.get('/faqs', async (_req, res) => {

@@ -18,6 +18,7 @@ import { pathToFileURL } from 'node:url';
 import { Router } from 'express';
 import { BlogPost, Category, Faq, Film, Job, Package, Setting } from './models/index.js';
 import { DEFAULT_SITE } from './cms/defaults.js';
+import { CITIES, cityBySlug, cityPath, CORPORATE_CITIES, corporateBySlug, corporatePath } from './cities.js';
 
 const LIVE = { published: { $ne: false } };
 const BRAND = 'Guide Photo Studio';
@@ -120,7 +121,7 @@ function businessJsonLd(origin, s) {
     telephone: s.phoneRaw || s.phone || '+919205128749',
     email: s.email || 'Guidestudio7@gmail.com',
     address: { '@type': 'PostalAddress', streetAddress: '2013, near AVCC Club, Arun Vihar, Sector 37', addressLocality: 'Noida', addressRegion: 'Uttar Pradesh', postalCode: '201301', addressCountry: 'IN' },
-    areaServed: ['Noida', 'Delhi NCR', 'India'],
+    areaServed: [...CITIES.map((c) => c.name), 'Delhi NCR', 'India'],
     hasMap: 'https://www.google.com/maps/search/?api=1&query=Guide%20Photo%20Studio%2C%20Arun%20Vihar%2C%20Sector%2037%2C%20Noida',
     priceRange: '₹₹₹',
     knowsAbout: ['Wedding photography', 'Wedding films', 'Pre-wedding shoots', 'Candid wedding photography', 'Portrait photography', 'Professional headshots', 'Corporate event photography', 'Corporate films', 'Product photography', 'Digital wedding invitations'],
@@ -271,6 +272,18 @@ async function pageMeta(req) {
       ],
     };
   }
+  const cm = p.match(/^\/wedding-photographers-in-([a-z0-9-]+)$/);
+  if (cm) {
+    const c = cityBySlug(cm[1]);
+    if (!c) return null;
+    return { ...base, ...cityMeta(origin, c, await Faq.find().sort('order').limit(20).lean().catch(() => [])) };
+  }
+  const km = p.match(/^\/corporate-photographers-in-([a-z0-9-]+)$/);
+  if (km) {
+    const c = corporateBySlug(km[1]);
+    if (!c) return null;
+    return { ...base, ...corporateMeta(origin, c) };
+  }
   const b = p.match(/^\/blog\/([a-z0-9-]+)$/);
   if (b) {
     const post = await BlogPost.findOne({ slug: b[1], published: true }).lean().catch(() => null);
@@ -301,6 +314,56 @@ async function pageMeta(req) {
   return null;
 }
 
+/** Head tags + JSON-LD for a city landing page: WebPage, breadcrumbs, the local Service and its FAQs. */
+function cityMeta(origin, c, studioFaqs) {
+  const url = `${origin}${cityPath(c.slug)}`;
+  const heading = `Wedding Photographers in ${c.name}`;
+  const faqs = [...c.faqs.map(([q, a]) => ({ q, a })), ...studioFaqs.map((f) => ({ q: f.question, a: f.answer }))];
+  return {
+    title: c.title, full: true, description: c.description, image: c.image,
+    imageAlt: `Wedding photography in ${c.name} by ${BRAND}`,
+    jsonld: [
+      webPageJsonLd(origin, cityPath(c.slug), { canonical: url, title: heading, description: c.description, image: c.image }),
+      breadcrumbs(origin, [[heading, cityPath(c.slug)]]),
+      {
+        '@context': 'https://schema.org', '@type': 'Service', '@id': `${url}#service`,
+        name: `Wedding photography in ${c.name}`, serviceType: 'Wedding photography', url, description: c.description,
+        provider: { '@id': `${origin}/#studio` },
+        areaServed: { '@type': 'City', name: c.name, containedInPlace: { '@type': 'State', name: c.region } },
+        hasOfferCatalog: {
+          '@type': 'OfferCatalog', name: `Wedding photography services in ${c.name}`,
+          itemListElement: ['Candid wedding photography', 'Cinematic wedding films', 'Pre-wedding shoots', 'Wedding albums'].map((n) => ({ '@type': 'Offer', itemOffered: { '@type': 'Service', name: `${n} in ${c.name}` } })),
+        },
+      },
+      { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faqs.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) },
+    ],
+  };
+}
+
+/** Head tags + JSON-LD for a corporate city page. */
+function corporateMeta(origin, c) {
+  const url = `${origin}${corporatePath(c.slug)}`;
+  const heading = `Corporate Photographers in ${c.name}`;
+  return {
+    title: c.title, full: true, description: c.description,
+    jsonld: [
+      webPageJsonLd(origin, corporatePath(c.slug), { canonical: url, title: heading, description: c.description, image: DEFAULT_IMAGE }),
+      breadcrumbs(origin, [['Services', '/services'], [heading, corporatePath(c.slug)]]),
+      {
+        '@context': 'https://schema.org', '@type': 'Service', '@id': `${url}#service`,
+        name: `Corporate photography in ${c.name}`, serviceType: 'Corporate photography', url, description: c.description,
+        provider: { '@id': `${origin}/#studio` },
+        areaServed: { '@type': 'City', name: c.name, containedInPlace: { '@type': 'State', name: c.region } },
+        hasOfferCatalog: {
+          '@type': 'OfferCatalog', name: `Corporate photography services in ${c.name}`,
+          itemListElement: CORPORATE.map((n) => ({ '@type': 'Offer', itemOffered: { '@type': 'Service', name: `${n} in ${c.name}` } })),
+        },
+      },
+      { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: c.faqs.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
+    ],
+  };
+}
+
 function breadcrumbs(origin, trail) {
   return {
     '@context': 'https://schema.org', '@type': 'BreadcrumbList',
@@ -324,6 +387,8 @@ function noscript(meta, title) {
     ['/', 'Home'], ['/portfolio', 'Portfolio'], ...navCache.cats.map((c) => [`/portfolio/${c.slug}`, `${c.title} photography`]),
     ['/films', 'Wedding films'], ['/services', 'Packages & pricing'], ['/about', 'Our studio'], ['/contact', 'Contact & booking'],
     ['/gift-cards', 'Gift cards'], ['/invites', 'Digital wedding invitations'], ['/blog', 'Blog'], ['/careers', 'Careers'],
+    ...CITIES.map((c) => [cityPath(c.slug), `Wedding photographers in ${c.name}`]),
+    ...CORPORATE_CITIES.map((c) => [corporatePath(c.slug), `Corporate photographers in ${c.name}`]),
   ];
   const parts = title.split(' | ');
   const heading = meta.full && parts.length > 1 ? parts[1] : parts[0]; // home: "Cinematic Wedding Photography in Noida"
@@ -479,6 +544,10 @@ export function seoRoutes(clientDist) {
           lastmod: day(c.updatedAt), changefreq: 'monthly', priority: '0.8',
           images: [{ src: c.cover, title: c.title }, ...(c.images || []).map((i) => ({ src: i.src, title: i.alt || c.title }))],
         })),
+        ...CITIES.map((c) => url(`${origin}${cityPath(c.slug)}`, {
+          changefreq: 'monthly', priority: '0.8', images: [{ src: c.image, title: `Wedding photography in ${c.name}` }],
+        })),
+        ...CORPORATE_CITIES.map((c) => url(`${origin}${corporatePath(c.slug)}`, { changefreq: 'monthly', priority: '0.7' })),
         ...posts.map((p) => url(`${origin}/blog/${p.slug}`, {
           lastmod: day(p.updatedAt), changefreq: 'monthly', priority: '0.6', images: p.cover ? [{ src: p.cover, title: p.title }] : [],
         })),
@@ -531,6 +600,9 @@ export function seoRoutes(clientDist) {
         `- [Our studio](${origin}/about): ${PAGES['/about'].description}`,
         `- [Contact & booking](${origin}/contact): ${PAGES['/contact'].description}`,
         `- [Careers](${origin}/careers): ${PAGES['/careers'].description}`,
+        '', '## Areas we serve',
+        ...CITIES.map((c) => `- [Wedding photographers in ${c.name}](${origin}${cityPath(c.slug)}): ${line(c.description)}`),
+        ...CORPORATE_CITIES.map((c) => `- [Corporate photographers in ${c.name}](${origin}${corporatePath(c.slug)}): ${line(c.description)}`),
         ...(posts.length ? ['', '## Blog', ...posts.map((b) => `- [${line(b.title)}](${origin}/blog/${b.slug}): ${line(b.excerpt)}`)] : []),
         '',
       ].join('\n');

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useApi } from '../api.js';
 import { SITE, EVENT_TYPES, formatINR } from '../site.js';
@@ -6,8 +6,8 @@ import Gallery from '../components/Gallery.jsx';
 import InquiryForm from '../components/InquiryForm.jsx';
 import CorporateServices from '../components/CorporateServices.jsx';
 import Reels from '../components/Reels.jsx';
-import FilmShowcase from '../components/FilmShowcase.jsx';
-import FilmLibrary from '../components/FilmLibrary.jsx';
+import FilmLibrary, { kindOf } from '../components/FilmLibrary.jsx';
+import CinemaPlayer from '../components/CinemaPlayer.jsx';
 import Awards from '../components/Awards.jsx';
 import Founders from '../components/Founders.jsx';
 import FamilyTree from '../components/FamilyTree.jsx';
@@ -19,22 +19,75 @@ import {
 
 const mapSrc = `https://www.google.com/maps?q=${encodeURIComponent(SITE.mapQuery)}&output=embed`;
 
+/**
+ * Films page as a watch page: the chosen film plays at the top in the studio player (no YouTube
+ * interface), its details beneath, then the filterable library. Picking a film plays it up top;
+ * ?film=<id> links straight to one.
+ */
 export function Films() {
   useTitle('Wedding Films');
   useReveal();
-  const [featured, ...rest] = SITE.films || [];
+  const films = SITE.films || [];
+  const [params, setParams] = useSearchParams();
+  const film = films.find((f) => f.id === params.get('film')) || films[0];
+  const [playing, setPlaying] = useState(false);
+  const stageRef = useRef(null);
+  const [copied, setCopied] = useState(false);
+
+  const pick = (f) => {
+    if (f.id === film?.id) { setPlaying((p) => !p); return; }
+    setParams({ film: f.id }, { replace: true, preventScrollReset: true });
+    setPlaying(true);
+    const top = stageRef.current?.getBoundingClientRect().top;
+    if (top != null && top < 0) window.scrollBy({ top: top - 110, behavior: 'smooth' });
+  };
+  const share = async () => {
+    const url = `${window.location.origin}/films?film=${film.id}`;
+    try {
+      if (navigator.share) await navigator.share({ title: film.title, url });
+      else { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 2200); }
+    } catch { /* closed the share sheet */ }
+  };
+  const meta = film ? [kindOf(film), film.subtitle].filter(Boolean) : [];
+
   return (
     <>
-      <PageHero
-        eyebrow="Wedding films"
-        title={<>Cinematic films <em>of your day</em></>}
-        intro="Shot by a team of two to three cinematographers: a 5–30 minute film of your wedding, plus a short teaser to share. Here are some of our favourites."
-        image="/images/wedding/w03.jpg"
-      />
-      <section className="section efilms-page dark-zone">
+      <section className="fwatch">
+        <div className="container">
+          <header className="fwatch__head">
+            <p className="eyebrow">Wedding films</p>
+            <h1 className="fwatch__h1">Cinematic films <em>of your day</em></h1>
+            <p className="fwatch__intro">A 5–30 minute film of your wedding and a short teaser to share, shot by a team of two to three cinematographers.</p>
+          </header>
+          {film && (
+            <div className="fwatch__stage" ref={stageRef}>
+              <div className="fplay__frame">
+                <CinemaPlayer film={film} playing={playing} onPlayingChange={setPlaying} />
+              </div>
+              <div className="fwatch__info">
+                <div className="fwatch__text">
+                  {meta.length > 0 && <p className="fwatch__meta">{meta.join(' · ')}</p>}
+                  <h2 className="fwatch__title">{film.title}</h2>
+                  {film.blurb && <p className="fwatch__blurb">{film.blurb}</p>}
+                  {film.tags?.length > 0 && (
+                    <ul className="fwatch__tags">{film.tags.map((t) => <li key={t}>{t}</li>)}</ul>
+                  )}
+                </div>
+                <div className="fwatch__actions">
+                  <button className="fwatch__share" onClick={share}>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" /><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4" /></svg>
+                    {copied ? 'Link copied' : 'Share'}
+                  </button>
+                  <Link to="/contact?type=Wedding%20Film" className="ebtn ebtn--dark">Book your film <IconArrow width={14} height={14} /></Link>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      </section>
+      <section className="section efilms-page fwatch-lib">
         <div className="container stack">
-          {featured && <FilmShowcase film={featured} eyebrow="Featured film" moreLink={null} />}
-          {rest.length > 0 && (
+          {films.length > 1 && (
             <div className="efilms-page__lib">
               <div className="ehead" data-reveal>
                 <div>
@@ -43,7 +96,7 @@ export function Films() {
                 </div>
                 <a href={SITE.social.youtube} target="_blank" rel="noreferrer" className="elink">YouTube channel <IconArrow width={14} height={14} /></a>
               </div>
-              <FilmLibrary films={rest} />
+              <FilmLibrary films={films} onPick={pick} currentId={film?.id} playing={playing} />
             </div>
           )}
           {SITE.reels?.length > 0 && <div className="efilms-page__reels"><Reels eyebrow="Shorts" title={<>Reels <em>&amp; teasers</em></>} intro="Bite-sized moments from our latest shoots. Tap a reel to play it here." /></div>}
@@ -53,17 +106,20 @@ export function Films() {
   );
 }
 
-function Faq({ items }) {
+/** Accordion. Every answer stays in the HTML (hidden when closed) so search engines can read all of them. */
+export function Faq({ items }) {
   const [open, setOpen] = useState(0);
   return (
     <div className="faq">
       {items.map((f, i) => (
         <div key={f._id} className={`faq__item ${open === i ? 'is-open' : ''}`}>
-          <button className="faq__q" aria-expanded={open === i} onClick={() => setOpen(open === i ? -1 : i)}>
-            {f.question}
-            <IconChevron dir={open === i ? 'up' : 'down'} />
-          </button>
-          {open === i && <p className="faq__a">{f.answer}</p>}
+          <h3 className="faq__h">
+            <button className="faq__q" aria-expanded={open === i} aria-controls={`faq-${f._id}`} onClick={() => setOpen(open === i ? -1 : i)}>
+              {f.question}
+              <IconChevron dir={open === i ? 'up' : 'down'} />
+            </button>
+          </h3>
+          <p className="faq__a" id={`faq-${f._id}`} hidden={open !== i}>{f.answer}</p>
         </div>
       ))}
     </div>

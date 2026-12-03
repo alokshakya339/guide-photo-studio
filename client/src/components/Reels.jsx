@@ -3,7 +3,7 @@ import { SITE } from '../site.js';
 import ShortsViewer from './ShortsViewer.jsx';
 import { IconPlay, IconChevron, IconInstagram, IconYoutube, IconFacebook, IconWhatsApp, IconClose } from './Icons.jsx';
 
-const thumb = (r) => r.thumbnail || `/images/reels/${r.id}.jpg`;
+import { reelImgProps } from './reelThumb.js';
 
 // Always starts muted (the only reliable autoplay); sound is switched on later through the IFrame API,
 // so the src never changes and the video never reloads.
@@ -195,7 +195,7 @@ export default function Reels({ reels = SITE.reels, eyebrow = 'Reels', title = <
                   aria-label={`Play ${r.title}`}
                   tabIndex={play ? -1 : 0}
                 >
-                  <img src={thumb(r)} alt="" loading="lazy" draggable="false" />
+                  <img {...reelImgProps(r)} alt="" loading="lazy" draggable="false" />
                   {!play && <span className="reel__play"><IconPlay width={26} height={26} /></span>}
                   {r.platform === 'instagram' && <span className="reel__src" aria-label="Instagram reel"><IconInstagram width={15} height={15} /></span>}
                   <span className="reel__meta">

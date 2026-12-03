@@ -247,6 +247,7 @@ const filmSchema = new Schema(
     blurb: { type: String, default: '' },
     tags: [String],
     poster: { type: String, default: '' },
+    duration: { type: String, default: '' }, // shown as a badge on the playlist thumbnail, e.g. 4:35
     previewStart: { type: Number, default: 30 },
     previewLength: { type: Number, default: 40 },
     published: { type: Boolean, default: true },

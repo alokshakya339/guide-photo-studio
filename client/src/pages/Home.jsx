@@ -5,8 +5,7 @@ import { SITE, formatINR } from '../site.js';
 import Gallery from '../components/Gallery.jsx';
 import InquiryForm from '../components/InquiryForm.jsx';
 import CorporateServices from '../components/CorporateServices.jsx';
-import Reels from '../components/Reels.jsx';
-import FilmShowcase from '../components/FilmShowcase.jsx';
+import FilmPlaylist from '../components/FilmPlaylist.jsx';
 import Awards from '../components/Awards.jsx';
 import VideoBg from '../components/VideoBg.jsx';
 import Founders from '../components/Founders.jsx';
@@ -111,6 +110,8 @@ export default function Home() {
     <>
       <Hero />
 
+      <FilmPlaylist films={SITE.films || []} />
+
       {/* Our journey */}
       <section className="esec ejourney" id="journey">
         <div className="container ejourney__inner" data-reveal>
@@ -206,23 +207,6 @@ export default function Home() {
       <ShootPicker categories={cats.data || []} />
 
       <CorporateServices />
-
-      {/* Films (dark band) */}
-      {(SITE.films?.[0] || SITE.reels?.length > 0) && (
-        <section className="esec efilms dark-zone">
-          <div className="container">
-            <div className="ehead" data-reveal>
-              <div>
-                <p className="eyebrow">Wedding films</p>
-                <h2 className="etitle">CINEMA <em>of your day</em></h2>
-              </div>
-              <Link to="/films" className="elink">All films <IconArrow width={14} height={14} /></Link>
-            </div>
-            {SITE.films?.[0] && <FilmShowcase film={SITE.films[0]} eyebrow="Featured film" moreLink={null} />}
-            {SITE.reels?.length > 0 && <div className="efilms__reels"><Reels /></div>}
-          </div>
-        </section>
-      )}
 
       {/* Recent favourites */}
       <section className="esec efav">

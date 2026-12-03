@@ -23,6 +23,7 @@ export const FILMS = {
     { name: 'blurb', label: 'Short description', type: 'textarea' },
     { name: 'tags', label: 'Tags', type: 'tags', placeholder: 'Destination wedding, Jaipur, 2025, 4K', hint: 'Comma separated. The last tag is highlighted in red.' },
     { name: 'poster', label: 'Poster image', type: 'image', hint: 'Leave empty to use the YouTube thumbnail.' },
+    { name: 'duration', label: 'Film length', type: 'text', placeholder: '4:35', hint: 'Shown on the film thumbnail. Optional.' },
     { name: 'previewStart', label: 'Background preview starts at (seconds)', type: 'number' },
     { name: 'previewLength', label: 'Preview length (seconds)', type: 'number' },
     { name: 'published', label: 'Show on website', type: 'checkbox', default: true },
