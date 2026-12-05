@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useApi } from '../api.js';
-import { PageHero, Loader, ErrorNote, useTitle, useReveal } from '../components/common.jsx';
+import { Loader, ErrorNote, useTitle } from '../components/common.jsx';
 import { IconArrow } from '../components/Icons.jsx';
 
 /**
@@ -47,7 +47,7 @@ export const THEMES = {
     end: ['Cheers!', 'to a night we’ll never forget.'],
   },
 };
-const themeOf = (a) => (THEMES[a?.theme] ? a.theme : 'wedding');
+export const themeOf = (a) => (THEMES[a?.theme] ? a.theme : 'wedding');
 
 const pad = (n) => String(n).padStart(2, '0');
 /** "Anisha & Paresh" → ["A", "P"] */
@@ -65,54 +65,89 @@ function Monogram({ title, className = '' }) {
 
 /* ============================== /albums ============================== */
 
+// The 3D album case (three.js + React Three Fiber + GSAP + Motion) loads only in browsers with WebGL.
+const AlbumCase3D = lazy(() => import('../components/AlbumCase3D.jsx'));
+const Book3D = lazy(() => import('../components/Book3D.jsx'));
+function canWebGL() {
+  try {
+    const c = document.createElement('canvas');
+    return Boolean(window.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl')));
+  } catch { return false; }
+}
+
+const WAYS = {
+  book: 'Turn the pages of the designed album, spread by spread.',
+  gallery: 'Flick through every photo, then tap one to see it large.',
+  story: 'Sit back while the day plays as a slideshow, start to finish.',
+};
+
 export function Albums() {
   useTitle('Wedding Albums');
   const { data, loading, error } = useApi('/albums');
-  useReveal(data?.length);
+  const count = data?.length || 0;
+  const [three, setThree] = useState(false); // false on the server and first paint: the velvet slots
+  useEffect(() => { setThree(canWebGL()); }, []);
+  const slots = count > 0 && (
+    <ul className="alv__case" aria-label="Albums">
+      {data.map((a, n) => (
+        <li key={a._id} className="alv__slot" style={{ '--i': n }}>
+          <AlbumCard a={a} n={n} />
+        </li>
+      ))}
+    </ul>
+  );
   return (
     <>
-      <PageHero
-        eyebrow="Albums"
-        title="Wedding albums"
-        intro="Real weddings, bound as albums. Turn the pages, browse the gallery, or sit back and watch the story play."
-        image="/images/wedding/w15.jpg"
-      />
-      <section className="section alb-list">
+      <section className="alv">
+        <div className="container alv__head">
+          <h1>Wedding albums</h1>
+          <p>Weddings we photographed, bound as albums. Open one to turn its pages, browse every photo, or watch it play.</p>
+        </div>
         <div className="container">
           {loading && <Loader />}
           <ErrorNote error={error} />
-          {data && !data.length && (
-            <div className="alb-empty">
-              <p className="eyebrow">Coming soon</p>
-              <h2 className="etitle">The first albums are being <em>bound</em></h2>
-              <p className="esub">Meanwhile, see the photographs in our portfolio.</p>
-              <Link to="/portfolio" className="ebtn ebtn--dark">See our work <IconArrow width={16} height={16} /></Link>
-            </div>
-          )}
-          <div className="alb-grid">
-            {data?.map((a, n) => <AlbumCard key={a._id} a={a} n={n} />)}
-          </div>
-          {data?.length > 0 && (
-            <div className="alb-modes" data-reveal>
-              {STYLES.map((s) => (
-                <div key={s.id} className="alb-modes__item">
-                  <span className="alb-modes__icon">{s.icon}</span>
-                  <b>{s.label}</b>
-                  <small>{{ book: 'A real album in 3D: drag, tap or use the arrow keys to turn each page.', gallery: 'Every photo on a 3D carousel. Swipe or scroll through and tap one to see it large.', story: 'A cinematic slideshow with gentle motion, from the title card to the last dance.' }[s.id]}</small>
-                </div>
-              ))}
+          {data && !count && (
+            <div className="alv__empty">
+              <p>No albums are online yet. Until they are, the photographs are in the portfolio.</p>
+              <Link to="/portfolio" className="ebtn ebtn--light">See the portfolio</Link>
             </div>
           )}
         </div>
+        {count > 0 && (three ? (
+          <Suspense fallback={slots}>
+            <AlbumCase3D albums={data} />
+            <ul className="sr-only" aria-label="All albums">
+              {data.map((a) => <li key={a._id}><Link to={`/albums/${a.slug}`}>{a.title}</Link></li>)}
+            </ul>
+          </Suspense>
+        ) : slots)}
       </section>
+
+      {count > 0 && (
+        <section className="alv-ways">
+          <div className="container alv-ways__inner">
+            <h2>Every album opens three ways</h2>
+            <ul>
+              {STYLES.map((s) => (
+                <li key={s.id}>
+                  <span className="alv-ways__icon">{s.icon}</span>
+                  <b>{s.label}</b>
+                  <span>{WAYS[s.id]}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      )}
     </>
   );
 }
 
 function AlbumCard({ a, n }) {
-  const meta = [a.count ? `${a.count} pages` : null, a.place, a.date].filter(Boolean).join(' · ');
+  const where = [a.place, a.date].filter(Boolean).join(', ');
+  const kind = `${THEMES[themeOf(a)].label} album${a.count ? `, ${a.count} pages` : ''}`;
   return (
-    <Link to={`/albums/${a.slug}`} className={`alb-card alb-t--${themeOf(a)}`} data-reveal style={{ '--d': `${(n % 3) * 110}ms` }}>
+    <Link to={`/albums/${a.slug}`} className={`alb-card alb-t--${themeOf(a)}`}>
       <div className="alb-card__stage">
         <div className="alb-card__book">
           <span className="alb-card__pages" aria-hidden="true" />
@@ -132,10 +167,9 @@ function AlbumCard({ a, n }) {
         <span className="alb-card__floor" aria-hidden="true" />
       </div>
       <span className="alb-card__body">
-        <span className="alb-card__num">{pad(n + 1)} <b className="alb-card__tag">{THEMES[themeOf(a)].label}</b></span>
         <strong>{a.title}</strong>
-        {meta && <small>{meta}</small>}
-        <em>Open album <IconArrow width={14} height={14} /></em>
+        {where && <small>{where}</small>}
+        <small className="alb-card__kind">{kind}</small>
       </span>
     </Link>
   );
@@ -155,6 +189,8 @@ export function Album() {
   const [hint, setHint] = useState(false);
   const landPhone = useNarrow('(orientation: landscape) and (max-height: 540px)'); // phone turned sideways
   const full = Boolean(fs) || landPhone;
+  const [three, setThree] = useState(false); // the three.js book, once in a browser with WebGL
+  useEffect(() => { setThree(canWebGL()); }, []);
   useTitle(a ? `${a.title} — Wedding Album` : 'Wedding Album');
 
   // Phones: the album takes the whole screen (no tab bar / chat button over the controls).
@@ -258,7 +294,9 @@ export function Album() {
           )}
           {pages.length === 0 ? <p className="alb-stage__empty">Pages are being added to this album.</p> : (
             <>
-              {style === 'book' && <BookViewer key="book" album={a} pages={pages} />}
+              {style === 'book' && (three
+                ? <Suspense fallback={<BookViewer key="book" album={a} pages={pages} />}><Book3D key="book3d" album={a} pages={pages} /></Suspense>
+                : <BookViewer key="book" album={a} pages={pages} />)}
               {style === 'gallery' && <GalleryViewer key="gallery" album={a} pages={pages} />}
               {style === 'story' && <StoryViewer key="story" album={a} pages={pages} />}
             </>
@@ -419,7 +457,21 @@ const Sprig = ({ className = '' }) => (
   </svg>
 );
 
-function useNarrow(q = '(max-width: 700px)') {
+/**
+ * The faces of the book, in order. Spread mode: sheet k carries faces 2k (front, right) and 2k+1
+ * (back, left once turned). Single mode: one face per sheet; the back is plain paper.
+ */
+export function bookFaces(pages, single) {
+  const designed = designPages(pages, true);
+  if (single) return [{ kind: 'cover' }, ...designed, { kind: 'end' }, { kind: 'back' }];
+  const f = [{ kind: 'cover' }, { kind: 'intro' }, ...designed, { kind: 'end' }];
+  if (f.length % 2 === 0) f.push({ kind: 'blank' });
+  f.push({ kind: 'back' });
+  return f;
+}
+export const label = (f) => (!f ? '' : f.kind === 'layout' ? `Page ${f.n}` : { cover: 'Cover', intro: 'Opening', end: 'The end', back: 'Back cover', blank: '' }[f.kind]);
+
+export function useNarrow(q = '(max-width: 700px)') {
   const [m, setM] = useState(false);
   useEffect(() => {
     const mq = window.matchMedia(q);
@@ -433,16 +485,7 @@ function useNarrow(q = '(max-width: 700px)') {
 
 function BookViewer({ album, pages }) {
   const single = useNarrow(); // phones: one page at a time
-  const designed = useMemo(() => designPages(pages, true), [pages]);
-  // Spread mode: sheet k carries faces 2k (front, right) and 2k+1 (back, left once turned).
-  // Single mode: one face per sheet; the back is plain paper and swings away out of view.
-  const faces = useMemo(() => {
-    if (single) return [{ kind: 'cover' }, ...designed, { kind: 'end' }, { kind: 'back' }];
-    const f = [{ kind: 'cover' }, { kind: 'intro' }, ...designed, { kind: 'end' }];
-    if (f.length % 2 === 0) f.push({ kind: 'blank' });
-    f.push({ kind: 'back' });
-    return f;
-  }, [designed, single]);
+  const faces = useMemo(() => bookFaces(pages, single), [pages, single]);
   const sheets = single ? faces.length : faces.length / 2;
   const [flipped, setFlipped] = useState(0); // how many sheets have been turned
   const [from, setFrom] = useState(0);
@@ -470,7 +513,6 @@ function BookViewer({ album, pages }) {
   const sw = useMemo(() => swipe(prev, next), [prev, next]);
 
   const shift = single ? 'is-single' : flipped === 0 ? 'is-closed' : flipped === sheets ? 'is-back' : 'is-open';
-  const label = (f) => (!f ? '' : f.kind === 'layout' ? `Page ${f.n}` : { cover: 'Cover', intro: 'Opening', end: 'The end', back: 'Back cover', blank: '' }[f.kind]);
   const where = single
     ? label(faces[flipped])
     : [label(flipped > 0 ? faces[flipped * 2 - 1] : null), label(flipped < sheets ? faces[flipped * 2] : null)].filter(Boolean).join(' · ');
