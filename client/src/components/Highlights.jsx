@@ -78,10 +78,6 @@ export default function Highlights() {
       <div className="container">
         <div className="hl__head">
           <span className="hl__kicker">Stories</span>
-          <span className="hl__hint">
-            <span className="hl__tap" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m9 6.5 9 5.5-9 5.5z" /></svg></span>
-            Tap <span className="hl__opt">a circle </span>to watch{edge.r && <span className="hl__more"> · swipe for more</span>}
-          </span>
         </div>
         <div className={`hl__wrap ${edge.l ? 'has-l' : ''} ${edge.r ? 'has-r' : ''}`}>
           {edge.l && <button type="button" className="hl__arrow hl__arrow--l" onClick={() => scrollBy(-1)} aria-label="Scroll highlights left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12l7 7" /></svg></button>}

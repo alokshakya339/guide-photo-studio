@@ -66,7 +66,8 @@
 /* ---------- v2: make it obvious the circles are tappable and the row scrolls ---------- */
 .hl__head { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 0 0 clamp(14px, 1.8vw, 20px); }
 .hl__kicker { font: 600 0.68rem/1 var(--font-body); letter-spacing: 0.32em; text-transform: uppercase; color: var(--gold); }
-.hl__kicker::after { content: ''; display: inline-block; width: 28px; height: 1px; margin-left: 14px; vertical-align: middle; background: rgba(165, 132, 63, 0.5); }
+.hl__kicker { display: inline-flex; align-items: center; gap: 14px; }
+.hl__kicker::before, .hl__kicker::after { content: ''; width: 28px; height: 1px; background: rgba(165, 132, 63, 0.5); }
 .hl__hint { display: inline-flex; align-items: center; gap: 8px; font: 400 0.8rem/1.2 var(--font-body); color: var(--muted); }
 .hl__tap { position: relative; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--accent); }
 .hl__tap svg { width: 11px; height: 11px; margin-left: 1px; fill: #fff; }
@@ -117,8 +118,7 @@
   .hl__arrow { width: 28px; height: 28px; top: 24px; }
   .hl__arrow--l { display: none; }
   .hl__arrow--r { right: 0; }
-  .hl__head { justify-content: space-between; gap: 10px; }
-  .hl__kicker::after { width: 16px; margin-left: 10px; }
+  .hl__head { margin-bottom: 12px; }
   .hl__hint { font-size: 0.74rem; gap: 6px; }
   .hl__opt { display: none; }
   .hl__badge { width: 22px; height: 22px; border-width: 2px; }
@@ -133,3 +133,60 @@
   .hlv__img { transition: opacity 0.2s; transform: none !important; }
 }
 @media (min-width: 641px) { .hl__row { justify-content: safe center; } .hl__item { width: 104px; } }
+
+/* ---------- v3: larger section ---------- */
+.hl { padding: clamp(34px, 4.4vw, 60px) 0 clamp(30px, 4vw, 52px); }
+.hl__head { margin-bottom: clamp(18px, 2.2vw, 28px); }
+.hl__kicker { font-size: 0.8rem; letter-spacing: 0.36em; }
+.hl__kicker::before, .hl__kicker::after { width: 44px; }
+.hl__row { gap: clamp(18px, 2.6vw, 38px); padding-top: 6px; }
+.hl__item { width: 136px; gap: 12px; }
+.hl__ring { width: 120px; height: 120px; padding: 3.5px; }
+.hl__pic { border-width: 4px; }
+.hl__badge { width: 32px; height: 32px; right: 3px; bottom: 3px; }
+.hl__badge svg { width: 13px; height: 13px; }
+.hl__title { font-size: 0.78rem; letter-spacing: 0.15em; }
+.hl__arrow { top: 46px; width: 40px; height: 40px; }
+@media (min-width: 641px) { .hl__item { width: 136px; } }
+@media (max-width: 640px) {
+  .hl { padding: 26px 0 22px; }
+  .hl__kicker { font-size: 0.72rem; }
+  .hl__kicker::before, .hl__kicker::after { width: 28px; }
+  .hl__row { gap: 16px; }
+  .hl__item { width: 92px; gap: 9px; }
+  .hl__ring { width: 88px; height: 88px; padding: 3px; }
+  .hl__pic { border-width: 3px; }
+  .hl__badge { width: 26px; height: 26px; right: 1px; bottom: 1px; border-width: 2px; }
+  .hl__badge svg { width: 10px; height: 10px; }
+  .hl__title { font-size: 0.66rem; letter-spacing: 0.1em; }
+  .hl__arrow { top: 30px; width: 30px; height: 30px; }
+}
+
+/* ---------- v4: editorial polish ---------- */
+.hl { background: linear-gradient(180deg, #fff 0%, #fbf7f0 100%); border-bottom: 0; }
+.hl::after { content: ''; position: absolute; left: 50%; bottom: 0; width: min(560px, 70%); height: 1px; transform: translateX(-50%); background: linear-gradient(90deg, transparent, rgba(165, 132, 63, 0.35), transparent); }
+.hl__kicker::before, .hl__kicker::after { background: linear-gradient(90deg, transparent, rgba(165, 132, 63, 0.6)); }
+.hl__kicker::after { background: linear-gradient(270deg, transparent, rgba(165, 132, 63, 0.6)); }
+/* soft shadow so the circles lift off the page */
+.hl__ring { box-shadow: 0 14px 26px -16px rgba(90, 50, 20, 0.55); }
+.hl__pic { background: #f3ece1; }
+/* watched: a rich gold ring and the same red badge, so it still looks tappable */
+.hl__item.is-seen .hl__ring::before { background: linear-gradient(140deg, #ecd9ae 0%, #b8955a 45%, #a5843f 70%, #e2c88f 100%); opacity: 1; }
+.hl__item.is-seen .hl__badge { background: var(--accent); }
+.hl__item.is-seen .hl__badge svg { fill: #fff; }
+.hl__item.is-seen .hl__badge rect { stroke: #fff; }
+.hl__badge { border-color: #fff; }
+/* titles in the serif, like the section headings */
+.hl__title { font: italic 500 1.08rem/1.15 var(--font-head); letter-spacing: 0.01em; text-transform: none; color: var(--text); min-height: 2.3em; }
+.hl__wrap::before { background: linear-gradient(90deg, #fcf9f4, transparent); }
+.hl__wrap::after { background: linear-gradient(270deg, #fcf9f4, transparent); }
+@media (max-width: 640px) {
+  .hl { padding: 24px 0 20px; }
+  .hl__head { margin-bottom: 14px; }
+  .hl__row { gap: 14px; padding-left: 4px; padding-right: 40px; }
+  .hl__item { width: 94px; gap: 8px; }
+  .hl__ring { width: 90px; height: 90px; }
+  .hl__title { font-size: 1rem; }
+  .hl__arrow { display: none; }
+  .hl__wrap::after { width: 36px; }
+}
