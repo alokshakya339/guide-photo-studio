@@ -150,7 +150,11 @@ export function Album() {
   const style = STYLES.some((s) => s.id === params.get('view')) ? params.get('view') : a?.style || 'book';
   const setStyle = (id) => setParams(id === (a?.style || 'book') ? {} : { view: id }, { replace: true });
   const stage = useRef(null);
+  // fs: false | 'native' (Fullscreen API) | 'css' (fixed overlay, for iPhone where the API is missing)
   const [fs, setFs] = useState(false);
+  const [hint, setHint] = useState(false);
+  const landPhone = useNarrow('(orientation: landscape) and (max-height: 540px)'); // phone turned sideways
+  const full = Boolean(fs) || landPhone;
   useTitle(a ? `${a.title} — Wedding Album` : 'Wedding Album');
 
   // Phones: the album takes the whole screen (no tab bar / chat button over the controls).
@@ -159,13 +163,42 @@ export function Album() {
     return () => document.body.classList.remove('alb-immersive');
   }, []);
   useEffect(() => {
-    const on = () => setFs(Boolean(document.fullscreenElement));
+    document.body.classList.toggle('alb-fs-lock', full);
+    return () => document.body.classList.remove('alb-fs-lock');
+  }, [full]);
+  useEffect(() => {
+    const on = () => setFs((cur) => (fsElement() ? 'native' : cur === 'css' ? 'css' : false));
     document.addEventListener('fullscreenchange', on);
-    return () => document.removeEventListener('fullscreenchange', on);
+    document.addEventListener('webkitfullscreenchange', on);
+    return () => { document.removeEventListener('fullscreenchange', on); document.removeEventListener('webkitfullscreenchange', on); };
   }, []);
-  const toggleFs = () => {
-    if (document.fullscreenElement) document.exitFullscreen?.();
-    else stage.current?.requestFullscreen?.().catch(() => {});
+  useEffect(() => {
+    if (fs !== 'css') return undefined;
+    const on = (e) => { if (e.key === 'Escape') setFs(false); };
+    window.addEventListener('keydown', on);
+    return () => window.removeEventListener('keydown', on);
+  }, [fs]);
+  useEffect(() => {
+    if (!hint) return undefined;
+    const t = setTimeout(() => setHint(false), 4200);
+    return () => clearTimeout(t);
+  }, [hint]);
+  const enterFs = async () => {
+    const el = stage.current;
+    const req = el?.requestFullscreen || el?.webkitRequestFullscreen;
+    let native = false;
+    if (req) { try { await req.call(el, { navigationUI: 'hide' }); native = true; } catch { /* fall back below */ } }
+    if (!native) setFs('css');
+    // Phones: turn the album sideways for the two-page spread (Android; iPhone shows a hint instead).
+    if (window.matchMedia('(pointer: coarse)').matches) {
+      try { await window.screen.orientation.lock('landscape'); } catch { if (window.matchMedia('(orientation: portrait)').matches) setHint(true); }
+    }
+  };
+  const exitFs = () => {
+    try { window.screen.orientation?.unlock?.(); } catch { /* not supported */ }
+    if (fsElement()) (document.exitFullscreen || document.webkitExitFullscreen)?.call(document)?.catch?.(() => {});
+    setFs(false);
+    setHint(false);
   };
 
   if (loading) return <div className="section alb-pad"><Loader /></div>;
@@ -187,7 +220,7 @@ export function Album() {
 
   return (
     <div className={`alb-view alb-t--${theme}`}>
-      <section className={`alb-show is-${style} ${fs ? 'is-fs' : ''}`}>
+      <section className={`alb-show is-${style} ${full ? 'is-fs' : ''}`}>
         {a.cover && <img className="alb-show__bg" src={a.cover} alt="" aria-hidden="true" />}
         <header className="container alb-show__head">
           <div className="alb-show__title">
@@ -196,16 +229,33 @@ export function Album() {
             <h1>{a.title}</h1>
             <p className="alb-view__meta">{meta.map((m, i) => <span key={i}>{m}</span>)}</p>
           </div>
-          <div className="alb-switch" role="tablist" aria-label="Album style">
-            {STYLES.map((s) => (
-              <button key={s.id} type="button" role="tab" aria-selected={style === s.id} className={style === s.id ? 'is-on' : ''} onClick={() => setStyle(s.id)}>
-                {s.icon}<span><b>{s.label}</b><small>{s.hint}</small></span>
+          <div className="alb-tools">
+            <StyleSwitch style={style} setStyle={setStyle} />
+            {pages.length > 0 && (
+              <button type="button" className="alb-fs" onClick={enterFs} aria-label="Full screen" title="Full screen">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>
               </button>
-            ))}
+            )}
           </div>
         </header>
 
-        <div ref={stage} className={`alb-stage alb-stage--${style} alb-t--${theme} ${fs ? 'is-fs' : ''}`}>
+        <div ref={stage} className={`alb-stage alb-stage--${style} alb-t--${theme} ${full ? 'is-fs' : ''} ${fs === 'css' || (landPhone && fs !== 'native') ? 'is-fixed' : ''}`}>
+          {full && pages.length > 0 && (
+            <div className="alb-fsbar">
+              <Link to="/albums" className="alb-fsbar__back" aria-label="All albums"><IconArrow width={14} height={14} /></Link>
+              <strong>{a.title}</strong>
+              <StyleSwitch style={style} setStyle={setStyle} compact />
+              {fs ? (
+                <button type="button" className="alb-fsbar__btn" onClick={exitFs} aria-label="Exit full screen" title="Exit full screen">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" /></svg>
+                </button>
+              ) : (
+                <button type="button" className="alb-fsbar__btn" onClick={enterFs} aria-label="Full screen" title="Full screen">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>
+                </button>
+              )}
+            </div>
+          )}
           {pages.length === 0 ? <p className="alb-stage__empty">Pages are being added to this album.</p> : (
             <>
               {style === 'book' && <BookViewer key="book" album={a} pages={pages} />}
@@ -213,9 +263,12 @@ export function Album() {
               {style === 'story' && <StoryViewer key="story" album={a} pages={pages} />}
             </>
           )}
-          <button type="button" className="alb-fs" onClick={toggleFs} aria-label={fs ? 'Exit full screen' : 'Full screen'}>
-            <svg viewBox="0 0 24 24" aria-hidden="true">{fs ? <path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" /> : <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />}</svg>
-          </button>
+          {hint && (
+            <button type="button" className="alb-rotate" onClick={() => setHint(false)}>
+              <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="16" y="6" width="16" height="30" rx="3" /><path d="M22 31h4" /><path d="M38 30a14 14 0 0 1-10 12M28 42l1-4M28 42l4 1" /></svg>
+              <span>Turn your phone sideways<br /><small>to see the album as a two-page spread</small></span>
+            </button>
+          )}
         </div>
       </section>
 
@@ -240,6 +293,21 @@ export function Album() {
           </div>
         </div>
       </section>
+    </div>
+  );
+}
+
+const fsElement = () => (typeof document === 'undefined' ? null : document.fullscreenElement || document.webkitFullscreenElement || null);
+
+/** Book / Gallery / Story switch (full in the page header, icons only in the full-screen bar). */
+function StyleSwitch({ style, setStyle, compact = false }) {
+  return (
+    <div className={`alb-switch ${compact ? 'alb-switch--compact' : ''}`} role="tablist" aria-label="Album style">
+      {STYLES.map((s) => (
+        <button key={s.id} type="button" role="tab" aria-selected={style === s.id} className={style === s.id ? 'is-on' : ''} onClick={() => setStyle(s.id)} aria-label={compact ? s.label : undefined}>
+          {s.icon}<span><b>{s.label}</b><small>{s.hint}</small></span>
+        </button>
+      ))}
     </div>
   );
 }

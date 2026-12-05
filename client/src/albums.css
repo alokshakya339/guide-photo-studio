@@ -79,11 +79,9 @@
 .alb-stage { position: relative; overflow: hidden; padding: clamp(26px, 4vw, 50px) 0 clamp(30px, 4vw, 50px); }
 .alb-stage--book, .alb-stage--gallery { background: radial-gradient(80% 70% at 50% 40%, #fbf8f2 0%, #efe6d6 70%, #e7dcc8 100%); border-block: 1px solid rgba(165, 132, 63, 0.18); }
 .alb-stage--story { background: #0f0c0a; }
-.alb-stage.is-fs { display: grid; align-content: center; padding: 20px 0; }
 .alb-stage__empty { text-align: center; color: var(--muted); padding: 60px 20px; }
-.alb-fs { position: absolute; top: 14px; right: 14px; z-index: 300; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; border: 1px solid rgba(29, 26, 23, 0.15); background: rgba(255, 255, 255, 0.6); color: var(--text); cursor: pointer; backdrop-filter: blur(6px); }
+.alb-fs { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; border: 1px solid rgba(29, 26, 23, 0.15); background: rgba(255, 255, 255, 0.6); color: var(--text); cursor: pointer; backdrop-filter: blur(6px); }
 .alb-fs svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-.alb-stage--story .alb-fs { border-color: rgba(255, 255, 255, 0.2); background: rgba(255, 255, 255, 0.08); color: #fff; }
 
 .alb-nav { width: 46px; height: 46px; flex: none; display: grid; place-items: center; border-radius: 50%; border: 1px solid rgba(165, 132, 63, 0.5); background: transparent; color: var(--gold); cursor: pointer; transition: background-color 0.25s, color 0.25s, border-color 0.25s, opacity 0.25s; }
 .alb-nav svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
@@ -363,7 +361,6 @@
 @media (max-width: 640px) {
   .bk__book { --w: 94vw; }
   .bk__hint, .bk__keys { display: none; }
-  .alb-fs { top: 8px; right: 8px; width: 34px; height: 34px; }
   .cf__ring { width: 58vw; }
   .st__frame { width: 100vw; border-radius: 0; aspect-ratio: 4 / 5; max-height: calc(100svh - 260px); }
   .st__card strong { font-size: clamp(2rem, 11vw, 3rem); }
@@ -632,7 +629,6 @@
   .alb-show .alb-switch { width: 100%; }
   .alb-show .alb-switch button { flex: 1; justify-content: center; gap: 7px; padding: 9px 4px; }
   .alb-show .alb-stage { padding: 6px 0 calc(14px + env(safe-area-inset-bottom)); align-content: start; }
-  .alb-fs { display: none; }
   /* book: sized by the screen height so the controls always show */
   .alb-show .bk { gap: 12px; }
   .alb-show .bk__book.is-single { --w: min(86vw, calc((100svh - var(--nav-h) - 290px) * 0.75)); }
@@ -667,3 +663,97 @@
   .alb-show .alb-switch { justify-self: stretch; display: flex; }
   .alb-show .bk__book.is-single { --w: min(90vw, calc((100svh - var(--nav-h) - 270px) * 0.75)); }
 }
+
+/* =====================================================================
+   Header tools: style switch + full-screen button
+   ===================================================================== */
+.alb-tools { display: flex; align-items: center; gap: 10px; }
+.alb-show .alb-fs { border-color: color-mix(in srgb, var(--t-ink) 18%, transparent); background: color-mix(in srgb, #fff 55%, transparent); color: var(--t-ink); }
+
+/* =====================================================================
+   Phones (portrait): bigger photos, no reflection under the controls,
+   everything centred in the screen
+   ===================================================================== */
+@media (max-width: 700px) {
+  .alb-show__head { justify-content: stretch; }
+  .alb-show .alb-tools { width: 100%; gap: 8px; }
+  .alb-show .alb-tools .alb-switch { flex: 1; width: auto; min-width: 0; }
+  .alb-show .alb-switch button { padding: 10px 4px; }
+  .alb-show .alb-stage { align-content: center; }
+  .alb-show .bk__book.is-single { --w: min(92vw, calc((100svh - var(--nav-h) - 250px) * 0.75)); }
+  .alb-show .cf__ring { width: min(74vw, calc((100svh - var(--nav-h) - 330px) * 0.8)); max-height: none; }
+  .cf__card { -webkit-box-reflect: unset; }
+  .alb-show .cf__bar { margin-top: 18px; }
+  .alb-show .cf__thumbs { max-width: 100vw; padding-inline: 14px; }
+}
+
+/* =====================================================================
+   Full screen — the Full screen button, or a phone turned sideways
+   ===================================================================== */
+body.alb-fs-lock { overflow: hidden; }
+body.alb-fs-lock .tabbar, body.alb-fs-lock .wa-float, body.alb-fs-lock .pwa-card { display: none !important; }
+.alb-show .alb-stage.is-fs {
+  --top: 54px;
+  display: grid; grid-template-rows: auto 1fr; align-content: stretch; justify-items: center; overflow: hidden;
+  width: 100vw; height: 100dvh; padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  background: var(--t-show);
+}
+.alb-show .alb-stage.is-fs.is-fixed { position: fixed; inset: 0; z-index: 2000; }
+.alb-show.is-fs { z-index: 10001; } /* the album's own stacking context goes above the site header */
+.alb-show .alb-stage--story.is-fs { background: #0d0b0a; }
+.alb-stage.is-fs > .bk, .alb-stage.is-fs > .cf, .alb-stage.is-fs > .st { align-self: center; gap: 10px; }
+
+.alb-fsbar { justify-self: stretch; display: flex; align-items: center; gap: 12px; height: var(--top); padding: 0 max(12px, env(safe-area-inset-left)) 0 12px; }
+.alb-fsbar strong { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: 400 1.15rem/1 var(--t-head); color: var(--t-ink); }
+.alb-fsbar__back, .alb-fsbar__btn { flex: none; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--t-ink) 18%, transparent); background: transparent; color: var(--t-ink); cursor: pointer; }
+.alb-fsbar__back svg { transform: scaleX(-1); }
+.alb-fsbar__btn svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.alb-stage--story .alb-fsbar strong, .alb-stage--story .alb-fsbar__back, .alb-stage--story .alb-fsbar__btn { color: #f3ead9; border-color: rgba(255, 255, 255, 0.2); }
+.alb-switch--compact { padding: 3px; }
+.alb-switch--compact button { padding: 7px 12px; }
+.alb-switch--compact span { display: none; }
+.alb-switch--compact svg { width: 18px; height: 18px; }
+.alb-stage--story .alb-switch--compact { background: rgba(255, 255, 255, 0.06); border-color: rgba(226, 191, 116, 0.3); }
+.alb-show .alb-stage--story .alb-switch--compact button { color: #f3ead9; }
+.alb-show .alb-stage--story .alb-switch--compact button.is-on { background: #e2bf74; color: #17111f; }
+
+/* sizes: the album uses all of the screen under the bar */
+.alb-show .alb-stage.is-fs .bk__book { --w: min(1500px, 96vw, calc((100dvh - var(--top) - 84px) * 1.5)); }
+.alb-show .alb-stage.is-fs .bk__book.is-single { --w: min(94vw, calc((100dvh - var(--top) - 96px) * 0.75)); }
+.alb-show .alb-stage.is-fs .bk__bar { width: min(520px, 80vw); }
+.alb-show .alb-stage.is-fs .bk__tip { display: none; }
+.alb-show .alb-stage.is-fs .cf__ring { width: min(560px, 80vw, calc((100dvh - var(--top) - 170px) * 0.8)); max-height: none; }
+.alb-show .alb-stage.is-fs .cf__bar { margin-top: 14px; }
+.alb-show .alb-stage.is-fs .st__frame { width: min(100vw, calc((100dvh - var(--top) - 84px) * 16 / 9)); aspect-ratio: 16 / 9; border-radius: 4px; max-height: none; }
+.alb-show .alb-stage.is-fs .st__strip { display: none; }
+@media (orientation: portrait) {
+  .alb-show .alb-stage.is-fs .st__frame { width: min(100vw, calc((100dvh - var(--top) - 100px) * 0.8)); aspect-ratio: 4 / 5; }
+}
+/* short screens (phone sideways): slimmer bar and controls, no thumbnails */
+@media (max-height: 540px) {
+  .alb-show .alb-stage.is-fs { --top: 46px; }
+  .alb-fsbar { gap: 10px; }
+  .alb-fsbar strong { font-size: 1rem; }
+  .alb-fsbar__back, .alb-fsbar__btn { width: 34px; height: 34px; }
+  .alb-switch--compact button { padding: 5px 12px; }
+  .alb-show .alb-stage.is-fs .alb-nav { width: 36px; height: 36px; }
+  .alb-show .alb-stage.is-fs .alb-nav--play { width: 40px; height: 40px; }
+  .alb-show .alb-stage.is-fs .bk__book { --w: min(96vw, calc((100dvh - var(--top) - 58px) * 1.5)); }
+  .alb-show .alb-stage.is-fs .bk__where { font-size: 0.85rem; }
+  .alb-show .alb-stage.is-fs .bk__scrub { gap: 4px; }
+  .alb-show .alb-stage.is-fs .cf__ring { width: calc((100dvh - var(--top) - 70px) * 0.8); }
+  .alb-show .alb-stage.is-fs .cf__thumbs { display: none; }
+  .alb-show .alb-stage.is-fs .cf__bar { margin-top: 8px; }
+  .alb-show .alb-stage.is-fs .st__frame { width: min(100vw, calc((100dvh - var(--top) - 56px) * 16 / 9)); }
+  .alb-stage.is-fs > .bk, .alb-stage.is-fs > .cf, .alb-stage.is-fs > .st { gap: 6px; }
+  .cf__card { -webkit-box-reflect: unset; }
+}
+
+/* "Turn your phone sideways" hint (iPhone, where the screen can't be rotated for you) */
+.alb-rotate { position: absolute; inset: 0; z-index: 400; display: grid; place-content: center; justify-items: center; gap: 16px; padding: 24px; border: 0; background: rgba(14, 11, 9, 0.82); color: #f3ead9; text-align: center; font: 400 1.25rem/1.3 var(--t-head); cursor: pointer; animation: albFade 0.3s ease; }
+.alb-rotate small { font: 400 0.85rem/1.4 var(--font-body); color: rgba(243, 234, 217, 0.7); }
+.alb-rotate svg { width: 64px; height: 64px; fill: none; stroke: #d4b37a; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.alb-rotate svg rect, .alb-rotate svg path:first-of-type { transform-origin: 24px 21px; animation: albTurn 2.4s ease-in-out infinite; }
+@keyframes albTurn { 0%, 20% { transform: rotate(0); } 50%, 80% { transform: rotate(-90deg); } 100% { transform: rotate(0); } }
+@media (orientation: landscape) { .alb-rotate { display: none; } }
+@media (prefers-reduced-motion: reduce) { .alb-rotate svg * { animation: none !important; } }
