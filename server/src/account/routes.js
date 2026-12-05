@@ -14,7 +14,7 @@
  */
 import crypto from 'node:crypto';
 import { Router } from 'express';
-import { trackedLimiter } from '../rateLimits.js';
+import { trackedLimiter, ipOf } from '../rateLimits.js';
 import bcrypt from 'bcryptjs';
 import { Customer, GiftCard, GiftPayment } from '../models/index.js';
 import { Invitation, InviteRsvp, InviteWish, InvitePackage, DEFAULT_PACKAGES, featuresOf } from '../invites/models.js';
@@ -71,7 +71,7 @@ async function sendVerification(c) {
 }
 
 /* ---------- rate limits ---------- */
-const ipKey = (req) => req.ip;
+const ipKey = ipOf; // IPv6-safe address key (see rateLimits.js)
 const msg = (mins) => `Too many attempts. Please wait ${mins} minute${mins === 1 ? '' : 's'} and try again.`;
 // All tracked, so Admin → Login security can see and unlock them.
 const authLimiter = trackedLimiter({ id: 'account-auth', label: 'Customer sign-up / reset (per network address)', who: 'ip', limit: 30, message: msg }); // all auth endpoints

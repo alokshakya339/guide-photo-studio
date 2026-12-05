@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 
-const FALLBACK = ['/images/wedding/w15.jpg', '/images/wedding/w12.jpg', '/images/home/couple-3.jpg', '/images/wedding/w05.jpg'];
+/** "Rashmi Pandey" → "RP", "matt Jaezzy" → "MJ"; one word → first letter. */
+const initials = (name = '') => {
+  const w = String(name).trim().split(/\s+/).filter(Boolean);
+  return ((w[0]?.[0] || '') + (w.length > 1 ? w[w.length - 1][0] : '')).toUpperCase() || '★';
+};
 const pad = (n) => String(n).padStart(2, '0');
 
 /**
@@ -55,9 +59,16 @@ export default function KindWords({ items = [] }) {
           }}
         >
           <div className="ekind__photo" aria-hidden="true">
-            {items.map((q, k) => (
-              <img key={q._id || k} src={q.photo || FALLBACK[k % FALLBACK.length]} alt="" className={k === i ? 'is-on' : ''} loading={k === 0 ? 'eager' : 'lazy'} />
-            ))}
+            {items.map((q, k) => (q.photo ? (
+              <img key={q._id || k} src={q.photo} alt="" className={k === i ? 'is-on' : ''} loading={k === 0 ? 'eager' : 'lazy'} />
+            ) : (
+              // No photo yet: a monogram placeholder instead of borrowing someone else's wedding photo.
+              <div key={q._id || k} className={`ekind__avatar${k === i ? ' is-on' : ''}`}>
+                <span className="ekind__avatar-ring"><span>{initials(q.name)}</span></span>
+                <span className="ekind__avatar-name">{q.name}</span>
+                {q.event && <span className="ekind__avatar-event">{q.event}</span>}
+              </div>
+            )))}
           </div>
 
           <figure className="ekind__quote" key={i} aria-live="polite">

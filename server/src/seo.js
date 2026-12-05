@@ -16,7 +16,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { Router } from 'express';
-import { BlogPost, Category, Faq, Film, Job, Package, Setting } from './models/index.js';
+import { Album, BlogPost, Category, Faq, Film, Job, Package, Setting } from './models/index.js';
 import { DEFAULT_SITE } from './cms/defaults.js';
 import { CITIES, cityBySlug, cityPath, CORPORATE_CITIES, corporateBySlug, corporatePath } from './cities.js';
 
@@ -43,6 +43,7 @@ const PAGES = {
   '/contact': { title: 'Contact & Book a Shoot', description: 'Check your date and enquire about wedding photography, films, pre-wedding and portrait shoots with Guide Photo Studio, Noida. Call, WhatsApp or visit the studio.', priority: '0.8', changefreq: 'yearly' },
   '/gift-cards': { title: 'Photography Gift Cards', description: 'Give the gift of memories: a Guide Photo Studio gift card for an engagement, wedding or anniversary. Buy online, valid for 12 months on any shoot.', priority: '0.6', changefreq: 'monthly' },
   '/invites': { title: 'Digital Wedding Invitations', description: 'Animated wedding invitation websites by Guide Studio: your story, events with maps, RSVPs, blessings, music and photos — shared with one link on WhatsApp.', priority: '0.7', changefreq: 'monthly' },
+  '/albums': { title: 'Wedding Albums — Flip Through Real Weddings', description: 'Flip through real wedding albums by Guide Photo Studio, Noida: turn the pages of the book, browse the gallery or watch the story play.', priority: '0.8', changefreq: 'monthly', image: '/images/wedding/w15.jpg' },
   '/blog': { title: 'Wedding Photography Blog — Tips, Ideas & Stories', description: 'Wedding and pre-wedding photography tips, planning ideas and real stories from Guide Photo Studio, a family studio in Noida.', priority: '0.7', changefreq: 'weekly' },
   '/careers': { title: 'Careers — Join Our Photography Team', description: 'Work with Guide Photo Studio in Noida: photographers, cinematographers, editors and more. See open roles and apply online.', priority: '0.5', changefreq: 'monthly' },
   '/privacy': { title: 'Privacy Policy', description: 'How Guide Photo Studio collects, uses and protects your personal information and your photographs.', priority: '0.2', changefreq: 'yearly' },
@@ -87,7 +88,7 @@ function redirectFor(req) {
 }
 
 /** App areas that must never be indexed (still served normally). */
-const PRIVATE = [/^\/admin(\/|$)/, /^\/account(\/|$)/, /^\/client(\/|$)/];
+const PRIVATE = [/^\/admin(\/|$)/, /^\/account(\/|$)/, /^\/client(\/|$)/, /^\/wedding-details(\/|$)/];
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const xml = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[c]));
@@ -284,6 +285,23 @@ async function pageMeta(req) {
     if (!c) return null;
     return { ...base, ...corporateMeta(origin, c) };
   }
+  const al = p.match(/^\/albums\/([a-z0-9-]+)$/);
+  if (al) {
+    const a = await Album.findOne({ slug: al[1], published: true }).lean().catch(() => null);
+    if (!a) return null;
+    const image = a.cover || a.pages?.[0] || DEFAULT_IMAGE;
+    const title = `${a.title} — ${a.subtitle || 'Wedding Album'}`;
+    const description = clip(a.note || `Flip through ${a.title}’s wedding album${a.place ? ` from ${a.place}` : ''}, photographed by ${BRAND}.`, 160);
+    return {
+      ...base, title, description, image, imageAlt: `${a.title} wedding album`,
+      jsonld: [
+        webPageJsonLd(origin, p, { canonical: `${origin}${p}`, title, description, image }),
+        breadcrumbs(origin, [['Albums', '/albums'], [a.title, p]]),
+        { '@context': 'https://schema.org', '@type': 'ImageGallery', name: title, url: `${origin}${p}`, description,
+          image: (a.pages || []).slice(0, 20).map((src) => abs(origin, src)), author: { '@type': 'Organization', name: BRAND } },
+      ],
+    };
+  }
   const b = p.match(/^\/blog\/([a-z0-9-]+)$/);
   if (b) {
     const post = await BlogPost.findOne({ slug: b[1], published: true }).lean().catch(() => null);
@@ -386,7 +404,7 @@ function noscript(meta, title) {
   const links = [
     ['/', 'Home'], ['/portfolio', 'Portfolio'], ...navCache.cats.map((c) => [`/portfolio/${c.slug}`, `${c.title} photography`]),
     ['/films', 'Wedding films'], ['/services', 'Packages & pricing'], ['/about', 'Our studio'], ['/contact', 'Contact & booking'],
-    ['/gift-cards', 'Gift cards'], ['/invites', 'Digital wedding invitations'], ['/blog', 'Blog'], ['/careers', 'Careers'],
+    ['/albums', 'Wedding albums'], ['/gift-cards', 'Gift cards'], ['/invites', 'Digital wedding invitations'], ['/blog', 'Blog'], ['/careers', 'Careers'],
     ...CITIES.map((c) => [cityPath(c.slug), `Wedding photographers in ${c.name}`]),
     ...CORPORATE_CITIES.map((c) => [corporatePath(c.slug), `Corporate photographers in ${c.name}`]),
   ];
@@ -509,7 +527,17 @@ export function seoRoutes(clientDist) {
       'Disallow: /admin',
       'Disallow: /account',
       'Disallow: /client/',
-      'Disallow: /api/',
+      'Disallow: /wedding-details/',
+      // Public API stays crawlable: Google renders pages in a browser and needs the data they load
+      // (/api/site, /api/cities/…). Blocking it made those pages render "Page not found" (soft 404).
+      // API responses carry X-Robots-Tag: noindex, so the JSON itself never shows in search.
+      'Disallow: /api/admin',
+      'Disallow: /api/account',
+      'Disallow: /api/client-galleries',
+      'Disallow: /api/invites',
+      'Disallow: /api/gift-cards',
+      'Disallow: /api/booking-forms',
+      'Disallow: /api/webhooks',
       '',
       '# AI assistants and answer engines are welcome. A plain-text summary of the studio: /llms.txt',
       '',
@@ -523,6 +551,7 @@ export function seoRoutes(clientDist) {
       const origin = siteOrigin(req);
       const cats = await Category.find(LIVE).sort('order').lean();
       const posts = await BlogPost.find({ published: true }).sort({ date: -1 }).select('slug title cover updatedAt').lean().catch(() => []);
+      const albums = await Album.find({ published: true }).select('slug title cover pages updatedAt').lean().catch(() => []);
       const latest = cats.reduce((d, c) => (c.updatedAt > d ? c.updatedAt : d), new Date(0));
       const day = (d) => new Date(d || Date.now()).toISOString().slice(0, 10);
       const url = (loc, { lastmod, changefreq, priority, images = [] }) => [
@@ -550,6 +579,10 @@ export function seoRoutes(clientDist) {
         ...CORPORATE_CITIES.map((c) => url(`${origin}${corporatePath(c.slug)}`, { changefreq: 'monthly', priority: '0.7' })),
         ...posts.map((p) => url(`${origin}/blog/${p.slug}`, {
           lastmod: day(p.updatedAt), changefreq: 'monthly', priority: '0.6', images: p.cover ? [{ src: p.cover, title: p.title }] : [],
+        })),
+        ...albums.map((a) => url(`${origin}/albums/${a.slug}`, {
+          lastmod: day(a.updatedAt), changefreq: 'monthly', priority: '0.6',
+          images: [a.cover, ...(a.pages || [])].filter(Boolean).map((src) => ({ src, title: `${a.title} wedding album` })),
         })),
       ];
       res.type('application/xml').set('Cache-Control', 'public, max-age=3600').send(

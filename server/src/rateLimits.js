@@ -4,7 +4,14 @@
  * express-rate-limit keeps its counters private, so each limiter here gets a small in-memory store that also
  * remembers what it is counting. Counters live in memory: restarting the app clears all of them.
  */
-import rateLimit from 'express-rate-limit';
+import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
+
+/**
+ * The visitor's address as a rate-limit key. IPv6 addresses are folded to their /56 network
+ * (express-rate-limit's ipKeyGenerator), so one person can't dodge a limit by cycling the many
+ * addresses their connection has. Use this instead of req.ip inside custom keyGenerators.
+ */
+export const ipOf = (req) => ipKeyGenerator(req.ip || '');
 
 class TrackingStore {
   constructor() { this.hits = new Map(); this.windowMs = 15 * 60 * 1000; this.localKeys = true; }

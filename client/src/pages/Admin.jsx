@@ -6,6 +6,7 @@ import { useDialog } from '../components/Dialog.jsx';
 import CredentialsModal from '../admin/Credentials.jsx';
 import GalleryManager from '../admin/GalleryManager.jsx';
 import GiftCardsAdmin from '../admin/GiftCardsAdmin.jsx';
+import BookingFormsAdmin from '../admin/BookingFormsAdmin.jsx';
 import InvitationsAdmin, { InvitePackagesAdmin } from '../admin/InvitationsAdmin.jsx';
 import Dashboard from '../admin/Dashboard.jsx';
 import LoginSecurity from '../admin/LoginSecurity.jsx';
@@ -13,7 +14,7 @@ import Select from '../components/Select.jsx';
 import DatePicker from '../components/DatePicker.jsx';
 const capOpt = (s) => ({ value: s, label: s.charAt(0).toUpperCase() + s.slice(1) });
 import {
-  SettingsEditor, MediaLibrary, Collection, CATEGORIES, FILMS, REELS, MUSIC, PACKAGES, FAQS, JOBS, TESTIMONIALS, AWARDS, BLOG,
+  SettingsEditor, MediaLibrary, Collection, CATEGORIES, FILMS, REELS, MUSIC, PACKAGES, FAQS, JOBS, TESTIMONIALS, AWARDS, ALBUMS, HIGHLIGHTS, BLOG,
 } from '../admin/CmsPanels.jsx';
 
 const TOKEN_KEY = 'gps-admin';
@@ -528,6 +529,7 @@ const I = { width: 18, height: 18, viewBox: '0 0 24 24', fill: 'none', stroke: '
 const ICONS = {
   dashboard: <svg {...I}><rect x="3" y="3" width="7" height="9" rx="1.5" /><rect x="14" y="3" width="7" height="5" rx="1.5" /><rect x="14" y="12" width="7" height="9" rx="1.5" /><rect x="3" y="16" width="7" height="5" rx="1.5" /></svg>,
   inquiries: <svg {...I}><path d="M4 5h16v11H8l-4 4V5Z" /><path d="M8 10h8M8 13h5" /></svg>,
+  weddingdetails: <svg {...I}><path d="M6 3h9l4 4v14H6Z" /><path d="M15 3v4h4M9 12h7M9 16h5" /><path d="m9 8 1 1 2-2" /></svg>,
   giftcards: <svg {...I}><rect x="3" y="8" width="18" height="13" rx="2" /><path d="M12 8v13M3 12h18M12 8S10.5 3 8 3.5 7 8 12 8Zm0 0s1.5-5 4-4.5S17 8 12 8Z" /></svg>,
   galleries: <svg {...I}><rect x="3" y="5" width="18" height="15" rx="2" /><circle cx="9" cy="10" r="2" /><path d="m3 17 5-4 4 3 3-2 6 4" /></svg>,
   plans: <svg {...I}><path d="M4 7h16M4 12h16M4 17h10" /></svg>,
@@ -546,6 +548,8 @@ const ICONS = {
   testimonials: <svg {...I}><path d="M7 17c-2 0-3-1.5-3-3.5C4 10 6 7 9 6l.6 1.2C8 8 7.2 9.3 7 10.6c1.8 0 3 1.2 3 3s-1.2 3.4-3 3.4Zm9 0c-2 0-3-1.5-3-3.5 0-3.5 2-6.5 5-7.5l.6 1.2c-1.6.8-2.4 2.1-2.6 3.4 1.8 0 3 1.2 3 3s-1.2 3.4-3 3.4Z" /></svg>,
   security: <svg {...I}><rect x="4.5" y="10.5" width="15" height="10" rx="2" /><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5M12 14.5v2.5" /></svg>,
   blog: <svg {...I}><path d="M5 4h10l4 4v12H5Z" /><path d="M15 4v4h4M8 12h8M8 16h6" /></svg>,
+  albums: <svg {...I}><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H12v16H5.5A1.5 1.5 0 0 1 4 18.5z" /><path d="M12 4h6.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H12" /><path d="m7 14 2-2 2 2" /><path d="m14 15 2.5-3 2 2.5" /></svg>,
+  highlights: <svg {...I}><circle cx="12" cy="12" r="8.5" strokeDasharray="3 2.2" /><circle cx="12" cy="12" r="5" /></svg>,
   awards: <svg {...I}><circle cx="12" cy="9" r="6" /><path d="m8.5 14.5-1.5 7 5-3 5 3-1.5-7" /></svg>,
 };
 
@@ -556,6 +560,7 @@ const NAV_GROUPS = [
     title: 'Bookings & clients',
     items: [
       ['inquiries', 'Enquiries', Inquiries],
+      ['weddingdetails', 'Wedding details', BookingFormsAdmin],
       ['giftcards', 'Gift cards', GiftCardsAdmin],
       ['galleries', 'Client galleries', Galleries],
       ['plans', 'Hosting plans', Plans],
@@ -577,6 +582,8 @@ const NAV_GROUPS = [
       ['settings', 'Site settings', SettingsEditor],
       ['media', 'Media library', MediaLibrary],
       ['portfolio', 'Portfolio', cms(CATEGORIES)],
+      ['albums', 'Albums', cms(ALBUMS)],
+      ['highlights', 'Story highlights', cms(HIGHLIGHTS)],
       ['films', 'Films', cms(FILMS)],
       ['reels', 'Reels', cms(REELS)],
       ['blog', 'Blog', cms(BLOG)],

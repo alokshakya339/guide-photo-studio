@@ -6,6 +6,7 @@
 import crypto from 'node:crypto';
 import { S3Client, PutObjectCommand, DeleteObjectCommand } from '@aws-sdk/client-s3';
 import sharp from 'sharp';
+import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 
 const env = (k) => (process.env[k] || '').trim();
 let client = null;
@@ -53,4 +54,25 @@ export async function deleteMedia(url) {
   const key = String(url).slice(base.length);
   if (!key.startsWith(`${prefix()}/`)) return;
   await s3().send(new DeleteObjectCommand({ Bucket: env('STORAGE_BUCKET'), Key: key })).catch(() => {});
+}
+
+/* ---------- Videos (story highlights) ---------- */
+export const VIDEO_TYPES = { 'video/mp4': 'mp4', 'video/webm': 'webm', 'video/quicktime': 'mov', 'video/x-m4v': 'm4v' };
+export const MAX_VIDEO = 150 * 1024 * 1024;
+
+/**
+ * A short-lived presigned PUT so the admin's browser uploads a video straight to R2 (big files never pass through
+ * the Node host). The signed Content-Type / Content-Length means R2 only accepts the declared file.
+ */
+export async function presignVideo({ type, size, folder = 'highlight-videos' }) {
+  if (!storageReady()) throw Object.assign(new Error('Storage is not configured (STORAGE_* in server/.env).'), { status: 503 });
+  const ext = VIDEO_TYPES[String(type).toLowerCase()];
+  if (!ext) throw Object.assign(new Error('Upload an MP4, WebM or MOV video.'), { status: 400 });
+  const n = Number(size);
+  if (!(n > 0 && n <= MAX_VIDEO)) throw Object.assign(new Error('Videos must be under 150 MB.'), { status: 400 });
+  const key = `${prefix()}/${safe(folder)}/${crypto.randomBytes(8).toString('hex')}.${ext}`;
+  const put = await getSignedUrl(s3(), new PutObjectCommand({
+    Bucket: env('STORAGE_BUCKET'), Key: key, ContentType: type, ContentLength: n, CacheControl: 'public, max-age=31536000, immutable',
+  }), { expiresIn: 3600 });
+  return { put, url: publicUrl(key) };
 }

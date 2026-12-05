@@ -5,12 +5,14 @@ import Home from './pages/Home.jsx';
 import { Portfolio, Category } from './pages/Portfolio.jsx';
 import { Films, Services, About, Contact, Privacy } from './pages/Info.jsx';
 import { Blog, Post } from './pages/Blog.jsx';
+import { Albums, Album } from './pages/Albums.jsx';
 import GiftCards from './pages/GiftCards.jsx';
 import InvitePage from './invites/InvitePage.jsx';
 import Invites from './pages/Invites.jsx';
 import { ClientLogin, ClientGallery } from './pages/ClientGallery.jsx';
 import Admin from './pages/Admin.jsx';
 import Careers from './pages/Careers.jsx';
+import WeddingDetails from './pages/WeddingDetails.jsx';
 import { CityOrNotFound } from './pages/City.jsx';
 import { AccountProvider } from './account/AccountContext.jsx';
 import { Login, Register, Forgot, Reset, Verify } from './account/AuthPages.jsx';
@@ -44,6 +46,8 @@ export default function App() {
             <Route index element={<Home />} />
             <Route path="portfolio" element={<Portfolio />} />
             <Route path="portfolio/:slug" element={<Category />} />
+            <Route path="albums" element={<Albums />} />
+            <Route path="albums/:slug" element={<Album />} />
             <Route path="films" element={<Films />} />
             <Route path="services" element={<Services />} />
             <Route path="about" element={<About />} />
@@ -51,6 +55,7 @@ export default function App() {
             <Route path="blog" element={<Blog />} />
             <Route path="blog/:slug" element={<Post />} />
             <Route path="careers" element={<Careers />} />
+            <Route path="wedding-details/:token" element={<WeddingDetails />} />
             <Route path="privacy" element={<Privacy />} />
             <Route path="gift-cards" element={<GiftCards />} />
             <Route path="invites" element={<Invites />} />

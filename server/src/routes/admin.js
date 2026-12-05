@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import { Readable } from 'node:stream';
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
-import { trackedLimiter, listBlocks, clearBlock, limiterInfo } from '../rateLimits.js';
+import { trackedLimiter, listBlocks, clearBlock, limiterInfo, ipOf } from '../rateLimits.js';
 import { Admin, Inquiry, Testimonial, ClientGallery, Category, Package, Plan, Application } from '../models/index.js';
 import { accessInfo, accessUntilOf, defaultAccessUntil, FREE_DAYS } from '../access.js';
 import { normalizeImageUrl, resolveDriveImageLinks, resolveVideoLinks, resolveDriveImageFiles, fetchDriveFile } from '../cms/drive.js';
@@ -18,7 +18,7 @@ const router = Router();
  */
 const loginLimiter = trackedLimiter({
   id: 'admin-login', label: 'Admin login', who: 'ip+email', limit: 10, skipSuccessfulRequests: true,
-  keyGenerator: (req) => `${req.ip}|${String(req.body?.email || '').trim().toLowerCase()}`,
+  keyGenerator: (req) => `${ipOf(req)}|${String(req.body?.email || '').trim().toLowerCase()}`,
   message: (mins) => `Too many wrong passwords. Please wait ${mins} minute${mins === 1 ? '' : 's'} and try again (or restart the app in Hostinger).`,
 });
 

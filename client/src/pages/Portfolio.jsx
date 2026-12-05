@@ -40,6 +40,17 @@ export function Portfolio() {
               </Link>
             ))}
           </div>
+          <Link to="/albums" className="alb-promo" data-reveal>
+            <span className="alb-promo__books" aria-hidden="true">
+              {(data || []).slice(0, 3).map((c, k) => <img key={c.slug} src={c.cover} alt="" loading="lazy" style={{ '--k': k }} />)}
+            </span>
+            <span className="alb-promo__body">
+              <small>New · Digital albums</small>
+              <strong>Flip through real wedding albums</strong>
+              <span>Turn the pages in 3D, browse the gallery, or watch the story play.</span>
+            </span>
+            <em>Open albums <IconArrow width={14} height={14} /></em>
+          </Link>
           <div className="bsx-wrap" data-reveal><BabyStepsCard /></div>
         </div>
       </section>

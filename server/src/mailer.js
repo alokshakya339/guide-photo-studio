@@ -4,7 +4,8 @@
  *             An API key ("xkeysib-…") uses Brevo's HTTP API instead — no login needed.
  *  - Resend:  RESEND_API_KEY
  *  - SMTP:    SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS (e.g. a Hostinger mailbox)
- * Sender: EMAIL_FROM (must be a verified sender/domain at the provider). Recipient: NOTIFY_EMAIL, else EMAIL_FROM.
+ * Sender: EMAIL_FROM (must be a verified sender/domain at the provider). Studio alerts go to NOTIFY_EMAIL
+ * (comma-separated for several inboxes), else EMAIL_FROM.
  * Failures are logged, never thrown — an email problem must not lose an enquiry.
  */
 import nodemailer from 'nodemailer';
@@ -27,7 +28,9 @@ function provider() {
 
 const sender = () => env('EMAIL_FROM') || env('SMTP_USER');
 const senderName = () => env('EMAIL_FROM_NAME') || 'Guide Photo Studio';
-const recipient = () => env('NOTIFY_EMAIL') || sender();
+/** Studio alert inbox(es): NOTIFY_EMAIL, comma-separated for several; else the sender address. */
+const recipients = () => (env('NOTIFY_EMAIL') || sender()).split(',').map((s) => s.trim()).filter(Boolean);
+const recipient = () => recipients().join(', ');
 export const emailEnabled = () => Boolean(provider() && sender() && recipient());
 export const emailProvider = () => provider()?.name || null;
 
@@ -49,7 +52,7 @@ export async function sendEmail({ subject, text, html, replyTo, to }) {
       headers: { 'api-key': p.key, 'content-type': 'application/json', accept: 'application/json' },
       body: JSON.stringify({
         sender: { name: senderName(), email: sender() },
-        to: [{ email: to || recipient() }],
+        to: (to ? [to] : recipients()).map((email) => ({ email })),
         ...(replyTo ? { replyTo: { email: replyTo } } : {}),
         subject, textContent: text, htmlContent: html,
       }),

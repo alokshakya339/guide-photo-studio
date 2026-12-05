@@ -1,8 +1,9 @@
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
-import { Category, Package, Testimonial, Faq, Inquiry, Job, Application, Setting, Film, Reel, Award, BlogPost } from '../models/index.js';
+import { Album, Highlight, Category, Package, Testimonial, Faq, Inquiry, Job, Application, Setting, Film, Reel, Award, BlogPost } from '../models/index.js';
 import { DEFAULT_SITE } from '../cms/defaults.js';
 import { normalizeGiftCode, GIFT_CODE_RX } from '../giftCodes.js';
+import { studioAlert } from '../alerts.js';
 import { CITIES, cityBySlug, CORPORATE_CITIES, corporateBySlug } from '../cities.js';
 
 const router = Router();
@@ -70,6 +71,33 @@ router.get('/testimonials', async (_req, res) => {
   res.json(await Testimonial.find({ published: true }).sort('-createdAt').lean());
 });
 
+/* ---------- Story highlights ---------- */
+/** The studio's highlights; until any are added, one per portfolio category (so the row is never empty). */
+router.get('/highlights', async (_req, res) => {
+  const rows = await Highlight.find({ published: true }).sort({ order: 1, createdAt: 1 }).lean();
+  const list = rows.filter((h) => h.items?.length || h.cover).map(({ _id, title, cover, items = [], link, linkLabel }) => ({
+    id: _id, title, cover: cover || items.find((u) => !/\.(mp4|webm|mov|m4v)(\?|#|$)/i.test(u)) || items[0], items: items.length ? items : [cover], link, linkLabel,
+  }));
+  if (list.length) return res.json(list);
+  const cats = await Category.find({ published: { $ne: false } }).sort({ order: 1, createdAt: 1 }).lean();
+  res.json(cats.filter((c) => c.images?.length || c.cover).map((c) => {
+    const items = [...(c.images || []).filter((i) => i.featured), ...(c.images || []).filter((i) => !i.featured)].map((i) => i.src).slice(0, 12);
+    return { id: c._id, title: c.title, cover: c.cover, items: items.length ? items : [c.cover], link: `/portfolio/${c.slug}`, linkLabel: `See all ${c.title.toLowerCase()}` };
+  }));
+});
+
+/* ---------- Albums ---------- */
+/** Published albums for the grid: no page list, just how many pages and the first few (for the cover's page edge). */
+router.get('/albums', async (_req, res) => {
+  const rows = await Album.find({ published: true }).sort({ order: 1, createdAt: -1 }).select('-__v').lean();
+  res.json(rows.map(({ pages = [], ...a }) => ({ ...a, cover: a.cover || pages[0] || '', count: pages.length, peek: pages.slice(0, 3) })));
+});
+router.get('/albums/:slug', async (req, res) => {
+  const a = await Album.findOne({ slug: String(req.params.slug).toLowerCase(), published: true }).select('-__v -order').lean();
+  if (!a) return res.status(404).json({ error: 'Album not found' });
+  res.json({ ...a, cover: a.cover || a.pages?.[0] || '' });
+});
+
 /* ---------- Blog ---------- */
 const BLOG_LIVE = { published: true };
 /** Published posts, newest first (no body — the list only needs cards). */
@@ -107,6 +135,14 @@ router.get('/faqs', async (_req, res) => {
   res.json(await Faq.find().sort('order').lean());
 });
 
+/** wa.me link to reply to a visitor; a bare 10-digit number is taken as Indian. */
+const waLink = (phone) => {
+  let d = String(phone || '').replace(/\D/g, '');
+  if (d.length === 10) d = `91${d}`;
+  return d.length >= 11 ? `https://wa.me/${d}` : '';
+};
+const fmtDate = (d) => (d ? new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
+
 const inquiryLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: true, legacyHeaders: false });
 
 router.post('/inquiries', inquiryLimiter, async (req, res) => {
@@ -132,6 +168,18 @@ router.post('/inquiries', inquiryLimiter, async (req, res) => {
     eventDate: eventDate ? new Date(eventDate) : undefined,
   });
   res.status(201).json({ ok: true, id: inquiry._id });
+  const wa = waLink(phone);
+  const title = corporate ? 'New corporate enquiry' : 'New enquiry';
+  studioAlert(title, [
+    ['Name', name], ['Phone', phone], ['Email', email], ['Company', company], ['Designation', designation],
+    ['Event', eventType], ['Date', fmtDate(inquiry.eventDate)], ['Location', location], ['Budget', budget],
+    ['Gift card', gift], ['Message', message ? String(message).slice(0, 2000) : ''], ['From page', source],
+  ], {
+    subject: `${title}: ${String(name).trim()}${eventType ? ` · ${eventType}` : ''}${inquiry.eventDate ? ` · ${fmtDate(inquiry.eventDate)}` : ''}`,
+    replyTo: email,
+    actions: [wa && { label: 'Reply on WhatsApp', href: wa }, { label: 'Call', href: `tel:${String(phone).replace(/[^\d+]/g, '')}` }].filter(Boolean),
+    note: 'Saved in Admin → Enquiries.',
+  });
 });
 
 /* ---------- Careers ---------- */
@@ -162,6 +210,15 @@ router.post('/applications', applyLimiter, async (req, res) => {
     instagram: instagram ? String(instagram).replace(/^@/, '') : undefined,
   });
   res.status(201).json({ ok: true, id: appn._id });
+  studioAlert('New job application', [
+    ['Name', name], ['Phone', phone], ['Email', email], ['Role', role], ['Level', appn.level],
+    ['Portfolio', portfolio], ['Resume', resume], ['Instagram', appn.instagram ? `https://instagram.com/${appn.instagram}` : ''],
+    ['Message', message ? String(message).slice(0, 2000) : ''],
+  ], {
+    subject: `Job application: ${String(name).trim()} · ${role}`,
+    replyTo: email,
+    note: 'Saved in Admin → Job applications.',
+  });
 });
 
 export default router;

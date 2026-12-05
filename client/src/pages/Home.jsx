@@ -11,6 +11,7 @@ import VideoBg from '../components/VideoBg.jsx';
 import Founders from '../components/Founders.jsx';
 import FamilyTree from '../components/FamilyTree.jsx';
 import KindWords from '../components/KindWords.jsx';
+import Highlights from '../components/Highlights.jsx';
 import ShootPicker from '../components/ShootPicker.jsx';
 import StickerWall from '../components/StickerWall.jsx';
 import { LatestPosts } from './Blog.jsx';
@@ -109,6 +110,9 @@ export default function Home() {
   return (
     <>
       <Hero />
+
+      {/* Instagram-style story highlights */}
+      <Highlights />
 
       <FilmPlaylist films={SITE.films || []} />
 

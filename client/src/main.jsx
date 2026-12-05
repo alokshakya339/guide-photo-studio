@@ -5,6 +5,8 @@ import App from './App.jsx';
 import './account/account.css';
 import './styles.css';
 import './editorial.css';
+import './albums.css';
+import './highlights.css';
 import { loadSite, applySite } from './site.js';
 import { setSsrData } from './api.js';
 

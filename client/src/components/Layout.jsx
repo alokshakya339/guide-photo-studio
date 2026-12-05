@@ -16,6 +16,7 @@ const CLIENT_GALLERY = { to: '/client', label: 'Client Gallery', hint: 'View & d
 const NAV = [
   { to: '/', label: 'Home', end: true, hint: 'Start here' },
   { to: '/portfolio', label: 'Portfolio', hint: 'Weddings, pre-wedding & portraits' },
+  { to: '/albums', label: 'Albums', hint: 'Flip through real wedding albums' },
   { to: '/films', label: 'Films', hint: 'Wedding films & reels' },
   { to: '/services', label: 'Services & Pricing', hint: 'Packages, process & FAQs' },
   { to: '/about', label: 'Our Studio', hint: 'Our story & the team' },
@@ -52,7 +53,7 @@ function ClientGalleryLink({ className = '', onDark }) {
 // Desktop header: logo left, links centred, account + booking right (the logo is the way home).
 // Services & Pricing stays out of the header; the footer still links to it. Films is in the desktop bar,
 // but not the menu: on phones the bottom tab bar already has it.
-const HEADER_HIDDEN = ['/', '/services'];
+const HEADER_HIDDEN = ['/', '/services', '/albums']; // Albums: linked from the Portfolio page, menu and footer
 const MENU_HIDDEN = ['/films', '/services']; // the menu keeps Home
 const NAV_DESKTOP = NAV.filter((n) => !HEADER_HIDDEN.includes(n.to));
 const NAV_MENU = NAV.filter((n) => !MENU_HIDDEN.includes(n.to));
@@ -91,6 +92,10 @@ function Navbar() {
         <div className="nav__actions">
           <ClientGalleryLink onDark={over} />
           <AccountLink onDark={over} />
+          <Link to="/contact" className="nav__cta">
+            <span>Book a date</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+          </Link>
           <button
             className="nav__burger"
             aria-label={open ? 'Close menu' : 'Open menu'}
@@ -338,7 +343,7 @@ function useWhatsAppVisible() {
     if (main) mo.observe(main, { childList: true, subtree: true });
     return () => { io.disconnect(); mo.disconnect(); setOverForm(false); };
   }, [pathname]);
-  const hiddenHere = pathname.startsWith('/contact') || pathname.startsWith('/client') || pathname.startsWith('/admin');
+  const hiddenHere = pathname.startsWith('/contact') || pathname.startsWith('/client') || pathname.startsWith('/admin') || pathname.startsWith('/wedding-details');
   return { scrolled, hiddenHere, overForm };
 }
 

@@ -136,6 +136,55 @@ export const BLOG = {
   ],
 };
 
+export const HIGHLIGHTS = {
+  key: 'highlights', viewUrl: () => '/', title: 'Story highlights', singular: 'highlight', publishField: 'published',
+  description: 'The round “Instagram highlight” circles under the Home page hero. Each opens full-screen stories. Until you add one, the row shows your portfolio categories.',
+  itemTitle: (r) => r.title, itemSub: (r) => [r.published ? null : 'Hidden', `${r.items?.length || 0} stories`, (r.items || []).some((u) => /\.(mp4|webm|mov|m4v)(\?|#|$)/i.test(u)) ? 'has video' : null, r.link].filter(Boolean).join(' · '),
+  thumb: (r) => r.cover || r.items?.find((u) => !/\.(mp4|webm|mov|m4v)(\?|#|$)/i.test(u)),
+  defaults: { published: true },
+  fields: [
+    { name: 'title', label: 'Title', type: 'text', required: true, placeholder: 'Weddings', hint: 'Short (up to 24 letters): it shows under the circle.' },
+    { name: 'cover', label: 'Circle photo', type: 'image', hint: 'A square photo works best. Leave empty to use the first story.' },
+    { name: 'items', label: 'Stories (photos & videos)', type: 'images', videos: true, hint: 'Shown in this order: photos for 5 seconds, videos play to the end. Portrait (vertical, 9:16) fills the screen best. Videos: MP4 under 150 MB; keep them short (15–30 s) so they load fast.' },
+    { name: 'link', label: 'Button link (optional)', type: 'text', placeholder: '/portfolio/wedding', hint: 'Adds a button at the bottom of the stories, e.g. /portfolio/wedding, /albums or /contact.' },
+    { name: 'linkLabel', label: 'Button text', type: 'text', placeholder: 'See all weddings' },
+    { name: 'published', label: 'Show on website', type: 'checkbox', default: true },
+  ],
+};
+
+export const ALBUM_STYLES = [
+  { value: 'book', label: 'Book: 3D pages you turn' },
+  { value: 'gallery', label: 'Gallery: 3D coverflow' },
+  { value: 'story', label: 'Story: cinematic slideshow' },
+];
+export const ALBUM_THEMES = [
+  { value: 'wedding', label: 'Wedding: ivory, gold & red' },
+  { value: 'prewedding', label: 'Pre-wedding: blush polaroids & washi tape' },
+  { value: 'mocktail', label: 'Mocktail party: midnight, gold & neon' },
+];
+export const ALBUMS = {
+  key: 'albums', viewUrl: (r) => (r?.slug ? `/albums/${r.slug}` : '/albums'), title: 'Albums', singular: 'album', publishField: 'published',
+  description: 'Digital wedding albums on /albums. Visitors can switch between the three styles; the one you pick opens first.',
+  itemTitle: (r) => r.title,
+  itemSub: (r) => [r.published ? null : 'Hidden', `${r.pages?.length || 0} pages`, ALBUM_THEMES.find((t) => t.value === r.theme)?.label.split(':')[0], ALBUM_STYLES.find((s) => s.value === r.style)?.label.split(':')[0], r.place, r.date].filter(Boolean).join(' · '),
+  thumb: (r) => r.cover || r.pages?.[0],
+  defaults: { published: true, style: 'book', theme: 'wedding', subtitle: 'The Wedding' },
+  fields: [
+    { name: 'title', label: 'Couple', type: 'text', required: true, placeholder: 'Anisha & Paresh' },
+    { name: 'subtitle', label: 'Subtitle', type: 'text', placeholder: 'The Wedding' },
+    { name: 'slug', label: 'URL name', type: 'text', placeholder: 'anisha-and-paresh', hint: 'Leave empty to make it from the names. Changing it later breaks old links.' },
+    { name: 'date', label: 'When', type: 'text', placeholder: 'February 2025' },
+    { name: 'place', label: 'Where', type: 'text', placeholder: 'Jaipur' },
+    { name: 'weddingDate', label: 'Wedding date (optional)', type: 'date', hint: 'Adds a calendar page with a heart on the day, like a printed album.' },
+    { name: 'note', label: 'One-line story (optional)', type: 'textarea', hint: 'Shown under the title, e.g. “A winter wedding by the lake, two days of colour.”' },
+    { name: 'theme', label: 'Theme', type: 'select', options: ALBUM_THEMES, hint: 'Colours, page decorations and wording. Pick the one that matches the event.' },
+    { name: 'style', label: 'Opens as', type: 'select', options: ALBUM_STYLES },
+    { name: 'cover', label: 'Cover photo', type: 'image', hint: 'Portrait works best. Leave empty to use the first page.' },
+    { name: 'pages', label: 'Album pages', type: 'images', hint: 'In album order. The Book style lays them out into designed pages automatically (collages and scattered prints), 3–7 photos per page. 20–60 photos works well.' },
+    { name: 'published', label: 'Show on website', type: 'checkbox', default: true },
+  ],
+};
+
 export const AWARDS = {
   key: 'awards', viewUrl: () => '/about', title: 'Awards & recognition', singular: 'award', publishField: 'published',
   description: 'Awards, honours and press features. The section appears on the Home and Our Studio pages once at least one is live.',

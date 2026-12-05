@@ -178,7 +178,53 @@ const customerSchema = new Schema(
   { timestamps: true }
 );
 
+/**
+ * One-time "wedding details" form: the studio creates a private link, the client fills it in once.
+ * After submitting, the link is locked until the studio reopens it.
+ */
+const str = (max) => ({ type: String, trim: true, maxlength: max });
+const personSchema = new Schema(
+  { name: str(120), father: str(120), mother: str(120), phone: str(30), address: str(600) },
+  { _id: false }
+);
+const bookingEventSchema = new Schema(
+  {
+    name: str(60), date: { type: Date }, time: str(40), venue: str(160), address: str(600), guests: str(20),
+    photoCameras: { type: Number, min: 0, max: 50, default: 0 },
+    videoCameras: { type: Number, min: 0, max: 50, default: 0 },
+    drone: { type: Boolean, default: false },
+    screens: { type: Number, min: 0, max: 50, default: 0 },
+    notes: str(1000),
+  },
+  { _id: false }
+);
+const bookingFormSchema = new Schema(
+  {
+    token: { type: String, required: true, unique: true, index: true },
+    label: str(120), // studio's own note, e.g. "Riya & Karan · Feb 2027"
+    clientName: str(120),
+    clientPhone: str(30),
+    status: { type: String, enum: ['pending', 'submitted', 'cancelled'], default: 'pending', index: true },
+    expiresAt: { type: Date },
+    openedAt: { type: Date },
+    submittedAt: { type: Date },
+    submitCount: { type: Number, default: 0 },
+    details: {
+      bride: { type: personSchema, default: undefined },
+      groom: { type: personSchema, default: undefined },
+      contact: {
+        type: new Schema({ name: str(120), relation: str(60), phone: str(30), altPhone: str(30), email: str(160) }, { _id: false }),
+        default: undefined,
+      },
+      events: { type: [bookingEventSchema], default: undefined },
+      notes: str(3000),
+    },
+  },
+  { timestamps: true }
+);
+
 export const Category = model('Category', categorySchema);
+export const BookingForm = model('BookingForm', bookingFormSchema);
 export const Package = model('Package', packageSchema);
 export const Testimonial = model('Testimonial', testimonialSchema);
 export const Faq = model('Faq', faqSchema);
@@ -355,6 +401,42 @@ const giftPaymentSchema = new Schema(
 );
 export const GiftCard = model('GiftCard', giftCardSchema);
 export const GiftPayment = model('GiftPayment', giftPaymentSchema);
+
+/* ---------- Albums (digital wedding albums shown as a 3D book, a coverflow gallery or a cinematic story) ---------- */
+const albumSchema = new Schema(
+  {
+    slug: { type: String, required: true, unique: true, lowercase: true, trim: true },
+    title: { type: String, required: true, trim: true }, // couple, e.g. "Anisha & Paresh"
+    subtitle: { type: String, default: 'The Wedding', trim: true },
+    date: { type: String, default: '', trim: true }, // free text: "February 2025"
+    place: { type: String, default: '', trim: true },
+    weddingDate: { type: Date, default: null }, // exact day: shown on the album's calendar page
+    note: { type: String, default: '', maxlength: 400 }, // one-line story under the title
+    cover: { type: String, default: '' },
+    pages: [{ type: String }], // photo URLs in album order
+    style: { type: String, enum: ['book', 'gallery', 'story'], default: 'book' },
+    theme: { type: String, enum: ['wedding', 'prewedding', 'mocktail'], default: 'wedding' }, // look & wording of the pages
+    published: { type: Boolean, default: true },
+    order: { type: Number, default: 0 },
+  },
+  { timestamps: true }
+);
+export const Album = model('Album', albumSchema);
+
+/* ---------- Story highlights (round "Instagram highlight" circles on the Home page) ---------- */
+const highlightSchema = new Schema(
+  {
+    title: { type: String, required: true, trim: true, maxlength: 24 }, // short: shows under the circle
+    cover: { type: String, default: '' }, // circle image; else the first story
+    items: [{ type: String }], // story photos, in order
+    link: { type: String, default: '' }, // optional "see more" link at the end, e.g. /portfolio/wedding
+    linkLabel: { type: String, default: '', trim: true },
+    published: { type: Boolean, default: true },
+    order: { type: Number, default: 0 },
+  },
+  { timestamps: true }
+);
+export const Highlight = model('Highlight', highlightSchema);
 
 export const Admin = model('Admin', adminSchema);
 export const Customer = model('Customer', customerSchema);

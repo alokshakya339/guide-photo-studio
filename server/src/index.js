@@ -18,6 +18,7 @@ import { paymentMode } from './payments/razorpay.js';
 import { publicGiftRoutes, adminGiftRoutes, giftWebhook } from './routes/giftCards.js';
 import { publicInviteRoutes, adminInviteRoutes, adminInvitePackageRoutes, inviteHtml } from './invites/routes.js';
 import accountRoutes from './account/routes.js';
+import { publicBookingFormRoutes, adminBookingFormRoutes } from './routes/bookingForms.js';
 import { runMigrations } from './migrations.js';
 import { seoRoutes, setInternalOrigin } from './seo.js';
 
@@ -37,6 +38,8 @@ app.set('trust proxy', Number(process.env.TRUST_PROXY ?? (NODE_ENV === 'producti
 app.use(compression()); // gzip pages, scripts, styles and API JSON (photos are already compressed)
 app.use(helmet({ contentSecurityPolicy: false, crossOriginEmbedderPolicy: false, crossOriginOpenerPolicy: { policy: 'same-origin-allow-popups' }, referrerPolicy: { policy: 'strict-origin-when-cross-origin' } }));
 app.use(cors({ origin: CLIENT_ORIGIN.split(',') }));
+// API data may be fetched by crawlers rendering pages (robots.txt allows the public part) but is never a search result.
+app.use('/api', (_req, res, next) => { res.set('X-Robots-Tag', 'noindex'); next(); });
 app.use('/api/webhooks', webhookRoutes); // before express.json(): webhooks need the raw body
 app.post('/api/gift-cards/webhook', ...giftWebhook);
 app.use(express.json({ limit: '1mb' }));
@@ -52,6 +55,8 @@ app.use('/api/account', accountRoutes);
 app.use('/api/admin/invites/packages', adminInvitePackageRoutes);
 app.use('/api/admin/invites', adminInviteRoutes);
 app.use('/api/admin/gift-cards', adminGiftRoutes);
+app.use('/api/booking-forms', publicBookingFormRoutes);
+app.use('/api/admin/booking-forms', adminBookingFormRoutes);
 app.use('/api', publicRoutes);
 app.use('/api/client-galleries', clientGalleryRoutes);
 app.use('/api/admin/cms', requireAdmin, cmsRoutes);

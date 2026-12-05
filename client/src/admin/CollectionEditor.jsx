@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ImageField } from './media.jsx';
+import { ImageField, ImageListField } from './media.jsx';
 import { useToast } from '../components/Toast.jsx';
 import { useDialog } from '../components/Dialog.jsx';
 import Select from '../components/Select.jsx';
@@ -94,6 +94,7 @@ export default function CollectionEditor({ config, call, token, onChanged }) {
     config.fields.forEach((fd) => {
       const v = fd.from ? fd.from(row) : row?.[fd.name];
       if (fd.type === 'list') f[fd.name] = (v || []).join('\n');
+      else if (fd.type === 'images') f[fd.name] = Array.isArray(v) ? v : [];
       else if (fd.type === 'tags') f[fd.name] = (v || []).join(', ');
       else if (fd.type === 'checkbox') f[fd.name] = v ?? fd.default ?? false;
       else if (fd.type === 'date') f[fd.name] = v ? String(v).slice(0, 10) : (fd.default === 'today' ? new Date().toISOString().slice(0, 10) : '');
@@ -250,6 +251,14 @@ export default function CollectionEditor({ config, call, token, onChanged }) {
             const v = form[fd.name];
             if (fd.type === 'image') {
               return <ImageField key={fd.name} label={fd.label} value={v} onChange={set(fd.name)} call={call} token={token} hint={fd.hint} />;
+            }
+            if (fd.type === 'images') {
+              return (
+                <div key={fd.name} className="cms__images">
+                  <ImageListField label={`${fd.label}${v?.length ? ` (${v.length})` : ''}`} value={v || []} onChange={set(fd.name)} call={call} token={token} videos={fd.videos} />
+                  {fd.hint && <small className="muted">{fd.hint}</small>}
+                </div>
+              );
             }
             if (fd.type === 'audio') {
               return (

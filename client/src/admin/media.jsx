@@ -236,8 +236,36 @@ export function ImageField({ label, value, onChange, call, token, hint }) {
 }
 
 /** Ordered list of images (e.g. hero slides, studio photos). Items: string url OR {src, alt}. */
-export function ImageListField({ label, value = [], onChange, call, token, withAlt = false }) {
+export const isVideoUrl = (u) => /\.(mp4|webm|mov|m4v)(\?|#|$)/i.test(String(u || ''));
+
+/** Upload one video: straight to cloud storage with a presigned URL (or to the server when storage isn't set up). */
+export async function uploadVideo(call, token, file, onProgress) {
+  const type = file.type || (/\.mov$/i.test(file.name) ? 'video/quicktime' : 'video/mp4');
+  const sign = await call('/admin/cms/video/presign', { method: 'POST', body: { type, size: file.size } });
+  const send = (method, url, body, headers = {}) => new Promise((resolve, reject) => {
+    const x = new XMLHttpRequest();
+    x.open(method, url);
+    Object.entries(headers).forEach(([k, v]) => x.setRequestHeader(k, v));
+    x.upload.onprogress = (e) => e.lengthComputable && onProgress?.(e.loaded / e.total);
+    x.onload = () => (x.status < 300 ? resolve(x.responseText) : reject(new Error((() => { try { return JSON.parse(x.responseText).error; } catch { return ''; } })() || `Upload failed (${x.status})`)));
+    x.onerror = () => reject(new Error('Upload failed: check your connection'));
+    x.send(body);
+  });
+  if (sign.direct) {
+    await send('PUT', sign.put, file, { 'Content-Type': type });
+    return sign.url;
+  }
+  const fd = new FormData();
+  fd.append('file', file);
+  return JSON.parse(await send('POST', `${BASE}/api/admin/cms/video/upload`, fd, { Authorization: `Bearer ${token}` })).url;
+}
+
+export function ImageListField({ label, value = [], onChange, call, token, withAlt = false, videos = false }) {
   const [open, setOpen] = useState(false);
+  const [vid, setVid] = useState(null); // upload progress 0..1 while a video uploads
+  const vidInput = useRef(null);
+  const toast = useToast();
+  const dialog = useDialog();
   const items = value.map((v) => (typeof v === 'string' ? { src: v, alt: '' } : v));
   const out = (arr) => onChange(withAlt ? arr : arr.map((i) => i.src));
   const move = (i, d) => {
@@ -247,17 +275,50 @@ export function ImageListField({ label, value = [], onChange, call, token, withA
     [a[i], a[j]] = [a[j], a[i]];
     out(a);
   };
+  async function pickVideo(file) {
+    if (!file) return;
+    if (file.size > 150 * 1024 * 1024) { toast({ type: 'error', title: 'Videos must be under 150 MB. Export a shorter or smaller clip.' }); return; }
+    setVid(0);
+    try {
+      const url = await uploadVideo(call, token, file, setVid);
+      out([...items, { src: url, alt: '' }]);
+      toast({ type: 'success', title: 'Video added' });
+    } catch (e) {
+      toast({ type: 'error', title: e.message });
+    } finally {
+      setVid(null);
+    }
+  }
+  async function addVideoLink() {
+    const url = await dialog.prompt({ title: 'Add a video link', message: 'A direct link to an MP4 or WebM file (ending in .mp4 / .webm).', placeholder: 'https://…/story.mp4' });
+    if (!url) return;
+    if (!/^(https?:\/\/|\/)\S+$/i.test(url.trim()) || !isVideoUrl(url.trim())) { toast({ type: 'error', title: 'Use a direct .mp4, .webm or .mov link (YouTube and Drive pages won’t play in stories).' }); return; }
+    out([...items, { src: url.trim(), alt: '' }]);
+  }
   return (
     <div className="imglist">
       <div className="imglist__head">
         <span className="imgfield__label">{label}</span>
-        <button type="button" className="btn btn--ghost btn--sm" onClick={() => setOpen(true)}>+ Add photos</button>
+        <span className="imglist__btns">
+          <button type="button" className="btn btn--ghost btn--sm" onClick={() => setOpen(true)}>+ Add photos</button>
+          {videos && (
+            <>
+              <button type="button" className="btn btn--ghost btn--sm" disabled={vid != null} onClick={() => vidInput.current?.click()}>
+                {vid != null ? `Uploading ${Math.round(vid * 100)}%` : '+ Add video'}
+              </button>
+              <button type="button" className="btn btn--ghost btn--sm" onClick={addVideoLink}>Video link</button>
+              <input ref={vidInput} type="file" accept="video/mp4,video/webm,video/quicktime,video/x-m4v,.mp4,.mov,.webm,.m4v" hidden onChange={(e) => { pickVideo(e.target.files?.[0]); e.target.value = ''; }} />
+            </>
+          )}
+        </span>
       </div>
-      {items.length === 0 ? <p className="muted small">No photos yet.</p> : (
+      {items.length === 0 ? <p className="muted small">{videos ? 'No photos or videos yet.' : 'No photos yet.'}</p> : (
         <div className="imglist__grid">
           {items.map((it, i) => (
             <div key={`${it.src}-${i}`} className="imglist__item">
-              <img src={it.src} alt="" />
+              {isVideoUrl(it.src)
+                ? <><video src={`${it.src}#t=0.1`} muted playsInline preload="metadata" /><span className="imglist__vid" aria-label="Video">▶ Video</span></>
+                : <img src={it.src} alt="" />}
               <span className="imglist__n">{i + 1}</span>
               <div className="imglist__ctl">
                 <button type="button" onClick={() => move(i, -1)} disabled={i === 0} aria-label="Move left">←</button>

@@ -2364,3 +2364,26 @@ body.adm-body { background: #0c0b0d; }
 .mdfield__preview { min-height: 320px; max-height: 60vh; overflow: auto; padding: 18px 20px; border: 1px solid var(--line); border-radius: 12px; }
 .mdfield__preview .md { font-size: 0.98rem; }
 .mdfield small b { font-weight: 600; }
+
+/* ---------- Admin → Wedding details ---------- */
+.bfa__badge.is-open { background: rgba(212, 179, 122, 0.18); color: #d4b37a; }
+.bfa__badge.is-submitted { background: rgba(34, 197, 94, 0.16); color: #4ade80; }
+.bfa tr.is-open > td { background: var(--surface-2); }
+.bfa__row > td { padding: 18px 16px 24px; background: var(--surface-2); }
+.bfa__details { display: grid; gap: 18px; }
+.bfa__cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.bfa__block { padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.bfa__block h4 { margin: 0 0 8px; font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; color: #d4b37a; }
+.bfa__block p { margin: 0 0 6px; font-size: 0.92rem; }
+.bfa__addr { white-space: pre-line; color: var(--muted); }
+.bfa__events td, .bfa__events th { vertical-align: top; }
+.bfa__num { text-align: center; font-variant-numeric: tabular-nums; font-weight: 600; }
+.bfa__total td { font-weight: 700; border-top: 2px solid var(--line); }
+.bfa__link { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.bfa__link code { padding: 8px 12px; border-radius: 10px; background: var(--surface); word-break: break-all; }
+@media (max-width: 900px) { .bfa__cols { grid-template-columns: minmax(0, 1fr); } }
+.bfa__actcell { vertical-align: top; }
+.bfa__actcell .gca__actions { white-space: normal; gap: 6px 14px; }
+.imglist__btns { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.imglist__item video { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: #111; }
+.imglist__vid { position: absolute; top: 6px; left: 6px; padding: 3px 8px; border-radius: 999px; background: rgba(0, 0, 0, 0.65); color: #fff; font-size: 0.68rem; font-weight: 600; letter-spacing: 0.04em; pointer-events: none; }

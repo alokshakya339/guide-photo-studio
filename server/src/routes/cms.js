@@ -13,10 +13,10 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import multer from 'multer';
-import { Award, BlogPost, Media, Setting, Film, Reel, MusicTrack, Category, Package, Faq, Job, Testimonial } from '../models/index.js';
+import { Album, Highlight, Award, BlogPost, Media, Setting, Film, Reel, MusicTrack, Category, Package, Faq, Job, Testimonial } from '../models/index.js';
 import { DEFAULT_SITE, youtubeId } from '../cms/defaults.js';
 import { normalizeImageUrl, resolveImageLinks } from '../cms/drive.js';
-import { putMedia, deleteMedia, storageReady } from '../invites/storage.js';
+import { putMedia, deleteMedia, storageReady, presignVideo, VIDEO_TYPES, MAX_VIDEO } from '../invites/storage.js';
 
 export const UPLOAD_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../uploads');
 fs.mkdirSync(UPLOAD_DIR, { recursive: true });
@@ -239,6 +239,35 @@ router.post('/music/upload', (req, res) => {
   });
 });
 
+/* ---------------- Video uploads (story highlights) ---------------- */
+
+/** With cloud storage: a presigned URL so the browser uploads straight to R2. Without (local dev): { direct: false }. */
+router.post('/video/presign', async (req, res) => {
+  if (!storageReady()) return res.json({ direct: false });
+  try {
+    res.json({ direct: true, ...(await presignVideo({ type: req.body?.type, size: req.body?.size })) });
+  } catch (e) {
+    res.status(e.status || 500).json({ error: e.message || 'Could not start the upload' });
+  }
+});
+
+const videoUpload = multer({
+  storage: multer.diskStorage({
+    destination: (_req, _file, cb) => cb(null, UPLOAD_DIR),
+    filename: (_req, file, cb) => cb(null, `video-${Date.now()}-${crypto.randomBytes(6).toString('hex')}.${VIDEO_TYPES[file.mimetype]}`),
+  }),
+  limits: { fileSize: MAX_VIDEO, files: 1 },
+  fileFilter: (_req, file, cb) => (VIDEO_TYPES[file.mimetype] ? cb(null, true) : cb(new Error('Upload an MP4, WebM or MOV video.'))),
+});
+/** Fallback when cloud storage isn't configured: keep the video in /uploads. */
+router.post('/video/upload', (req, res) => {
+  videoUpload.single('file')(req, res, (err) => {
+    if (err) return res.status(400).json({ error: err.code === 'LIMIT_FILE_SIZE' ? 'Videos must be under 150 MB.' : err.message });
+    if (!req.file) return res.status(400).json({ error: 'Choose a video file.' });
+    res.status(201).json({ url: `/uploads/${req.file.filename}` });
+  });
+});
+
 /* ---------------- Generic collections ---------------- */
 
 /** Save a Short's vertical thumbnail into /uploads so the site doesn't depend on YouTube for it. */
@@ -371,6 +400,32 @@ const COLLECTIONS = {
     },
     // No listProjection: the admin editor fills its form from these rows, so they must include `body`.
     sort: { date: -1, createdAt: -1 }, // newest first, like the website
+  },
+  highlights: {
+    model: Highlight,
+    prepare: async (b) => {
+      if (b.items != null) b.items = toList(b.items).map(normalizeImageUrl).filter(Boolean).slice(0, 40);
+      if (b.cover != null) b.cover = normalizeImageUrl(b.cover);
+      if (b.link) { b.link = String(b.link).trim(); if (!/^(https?:\/\/|\/)/i.test(b.link)) b.link = `/${b.link.replace(/^\/+/, '')}`; }
+      return b;
+    },
+  },
+  albums: {
+    model: Album,
+    prepare: async (b, existing) => {
+      if (b.slug != null || (b.title != null && !existing)) {
+        const from = String(b.slug || '').trim() || String(b.title ?? existing?.title ?? '');
+        b.slug = from.toLowerCase().normalize('NFKD').replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 80);
+        if (!b.slug) throw Object.assign(new Error('Add the couple’s names (title) for the album'), { status: 400 });
+      }
+      if (b.pages != null) b.pages = toList(b.pages).map(normalizeImageUrl).filter(Boolean).slice(0, 120);
+      if (b.cover != null) b.cover = normalizeImageUrl(b.cover);
+      if (b.style != null && !['book', 'gallery', 'story'].includes(b.style)) b.style = 'book';
+      if (b.weddingDate === '') b.weddingDate = null;
+      if (b.theme != null && !['wedding', 'prewedding', 'mocktail'].includes(b.theme)) b.theme = 'wedding';
+      return b;
+    },
+    listProjection: (a) => a, // the editor fills its form from these rows (pages included)
   },
   awards: {
     model: Award,
