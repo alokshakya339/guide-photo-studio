@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { Countdown, MusicToggle, Film, Rsvp, Wishes, Share, fmtDate, mapLink } from '../parts.jsx';
-import { Tilt, useOpening, useParallax, waLink } from '../three.jsx';
+import { Tilt, useOpening, useParallax, waLink, can3D } from '../three.jsx';
 import { Petals } from './Royal.jsx';
 
 /**
@@ -10,6 +10,10 @@ import { Petals } from './Royal.jsx';
  * cards on maroon → torn-paper edge → compliments + notes scrolls → quick links → sunset footer.
  * All artwork is original inline SVG.
  */
+
+// three.js scenes (own chunk, browser only): the palace gate and the garlands over the hero photo
+const Gate3D = lazy(() => import('../rajwada3d.jsx').then((m) => ({ default: m.Gate3D })));
+const HeroGarlands = lazy(() => import('../rajwada3d.jsx').then((m) => ({ default: m.HeroGarlands })));
 
 const reduced = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -235,6 +239,10 @@ function Frames({ inv }) {
 export default function Rajwada({ inv, slug, token, preview }) {
   const { f, lux, opened, leaving, open, playing, setPlaying } = useOpening(inv, 2400);
   const root = useRef(null);
+  const gate = useRef(null);
+  const [fx, setFx] = useState(false);
+  const [gate3d, setGate3d] = useState(false);
+  useEffect(() => { setFx(can3D()); }, []);
   useParallax(root, opened);
   useEffect(() => {
     if (!opened) return undefined;
@@ -260,7 +268,8 @@ export default function Rajwada({ inv, slug, token, preview }) {
   return (
     <div ref={root} className={`rjw ${leaving || opened ? 'is-in' : ''}`}>
       {!opened && (
-        <div className={`rjw-gate ${leaving ? 'is-opening' : ''}`} role="dialog" aria-label="Open the invitation">
+        <div ref={gate} className={`rjw-gate ${leaving ? 'is-opening' : ''} ${gate3d ? 'has-3d' : ''}`} role="dialog" aria-label="Open the invitation">
+          {fx && <Suspense fallback={null}><Gate3D leaving={leaving} cover={inv.coverPhoto} artRoot={gate} onReady={() => setGate3d(true)} /></Suspense>}
           <div className="rjw-door is-l"><Sprig className="rjw-door__sprig" /><Elephant className="rjw-door__ele" /></div>
           <div className="rjw-door is-r"><Sprig className="rjw-door__sprig" /><Elephant flip className="rjw-door__ele" /></div>
           <div className="rjw-gate__card">
@@ -280,6 +289,7 @@ export default function Rajwada({ inv, slug, token, preview }) {
       <header className="rjw-hero">
         <div className="rjw-hero__scene">{inv.coverPhoto && <img src={inv.coverPhoto} alt="" />}</div>
         <div className="rjw-hero__veil" />
+        {fx && (leaving || opened) && <Suspense fallback={null}><HeroGarlands /></Suspense>}
         <div className="rjw-hero__names" aria-label={`${inv.partner1} weds ${inv.partner2}`}>
           <span className="is-1" aria-hidden="true">{inv.partner1}</span>
           <span className="is-amp" aria-hidden="true">weds</span>

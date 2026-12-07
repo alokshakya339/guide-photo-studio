@@ -42,7 +42,11 @@ export default function Highlights() {
   const measure = useCallback(() => {
     const el = row.current;
     if (!el) return;
-    setEdge({ l: el.scrollLeft > 4, r: el.scrollLeft + el.clientWidth < el.scrollWidth - 4 });
+    // Judge by the first/last circle, not the scroll box: the row's end padding alone shouldn't count as "more".
+    const box = el.getBoundingClientRect();
+    const first = el.firstElementChild?.getBoundingClientRect();
+    const last = el.lastElementChild?.getBoundingClientRect();
+    setEdge({ l: !!first && first.left < box.left - 2, r: !!last && last.right > box.right + 2 });
   }, []);
   useEffect(() => {
     measure();
@@ -78,6 +82,8 @@ export default function Highlights() {
       <div className="container">
         <div className="hl__head">
           <span className="hl__kicker">Stories</span>
+          <h2 className="hl__heading">Moments from <em>real weddings</em></h2>
+          <p className="hl__sub">Tap a circle to watch the story</p>
         </div>
         <div className={`hl__wrap ${edge.l ? 'has-l' : ''} ${edge.r ? 'has-r' : ''}`}>
           {edge.l && <button type="button" className="hl__arrow hl__arrow--l" onClick={() => scrollBy(-1)} aria-label="Scroll highlights left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12l7 7" /></svg></button>}
@@ -97,6 +103,7 @@ export default function Highlights() {
                       </span>
                     </span>
                     <span className="hl__title">{h.title}</span>
+                    {h.items?.length > 0 && <span className="hl__count">{h.items.length} {h.items.length === 1 ? 'story' : 'stories'}</span>}
                   </button>
                 </li>
               );

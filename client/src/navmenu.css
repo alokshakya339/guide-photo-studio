@@ -1,0 +1,133 @@
+/* Header dropdown menus (components/Layout.jsx → NavMenu / AccountMenu). Desktop only: below 1060px the
+   links are hidden and the burger drawer takes over (styles.css). */
+.nav__links--menus { align-items: center; }
+.nmenu { position: relative; }
+.ed .nav__links .nmenu__trigger,
+.nmenu--account .nmenu__trigger {
+  display: inline-flex; align-items: center; gap: 7px; padding: 8px 0; border: 0; background: none; cursor: pointer;
+  color: var(--ink-soft); font: 500 0.72rem/1 var(--font-body); letter-spacing: 0.16em; text-transform: uppercase; position: relative;
+}
+.nmenu--account .nmenu__trigger { padding: 8px 4px; letter-spacing: 0.12em; }
+.nmenu__chev { transition: transform 0.25s ease; opacity: 0.7; }
+.nmenu.is-open .nmenu__chev { transform: rotate(180deg); }
+.nmenu__trigger::after { content: ''; position: absolute; left: 50%; right: 50%; bottom: 0; height: 1px; background: currentColor; transition: left 0.35s ease, right 0.35s ease; }
+.nmenu--account .nmenu__trigger::after { display: none; }
+.nmenu.is-open .nmenu__trigger::after, .nmenu__trigger:hover::after { left: 0; right: 0; }
+.nmenu.is-active .nmenu__trigger::after { left: 0; right: 0; background: var(--accent); }
+.ed .nav__links .nmenu__trigger:hover, .nmenu.is-open .nmenu__trigger, .nmenu.is-active .nmenu__trigger { color: var(--accent); }
+.nmenu__trigger:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
+.nmenu__dot { width: 6px; height: 6px; border-radius: 50%; background: #d1126e; margin-left: -2px; box-shadow: 0 0 0 3px rgba(209, 18, 110, 0.15); }
+.nmenu__name { max-width: 9ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* over the home hero (transparent header) */
+.ed .nav--over .nav__links .nmenu__trigger, .ed .nav--over .nmenu--account .nmenu__trigger { color: rgba(255, 255, 255, 0.88); text-shadow: 0 1px 12px rgba(0, 0, 0, 0.35); }
+.ed .nav--over .nmenu.is-open .nmenu__trigger, .ed .nav--over .nmenu.is-active .nmenu__trigger, .ed .nav--over .nav__links .nmenu__trigger:hover { color: #fff; }
+.ed .nav--over .nmenu.is-active .nmenu__trigger::after { background: #fff; }
+
+/* panel */
+.nmenu__panel { position: absolute; top: calc(100% + 16px); z-index: 60; min-width: 300px; padding: 10px; background: #fffdf9;
+  border: 1px solid rgba(165, 132, 63, 0.28); box-shadow: 0 28px 60px -28px rgba(40, 28, 15, 0.55); animation: nmenuIn 0.22s cubic-bezier(.2,.8,.2,1); }
+.nmenu__panel::before { content: ''; position: absolute; left: 0; right: 0; top: -18px; height: 18px; } /* hover bridge */
+.nmenu__panel::after { content: ''; position: absolute; left: 10px; right: 10px; top: 0; height: 2px; background: linear-gradient(90deg, transparent, #c9a86a, transparent); }
+.nmenu--center .nmenu__panel { left: 50%; translate: -50% 0; }
+.nmenu--end .nmenu__panel { right: -8px; }
+.nmenu__panel[hidden] { display: none; }
+@keyframes nmenuIn { from { opacity: 0; transform: translateY(-6px); } }
+.nmenu__panel ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.ed .nav__links .nmenu__panel a, .nmenu__panel a.nmenu__link {
+  display: grid; gap: 3px; padding: 12px 14px; color: var(--text); text-decoration: none; text-transform: none; letter-spacing: 0;
+  font: 400 0.85rem/1.35 var(--font-body); border-left: 2px solid transparent; transition: background 0.2s, border-color 0.2s; white-space: normal;
+}
+.ed .nav__links .nmenu__panel a::after { display: none; }
+.nmenu__link strong { display: flex; align-items: center; gap: 8px; font: 500 1.2rem/1.1 var(--font-head); color: #1d1a17; }
+.nmenu__link small { font-size: 0.8rem; color: var(--muted); font-weight: 300; }
+.nmenu__link:hover, .nmenu__link:focus-visible { background: #f5efe4; border-left-color: #c9a86a; outline: none; }
+.nmenu__link.active { border-left-color: var(--accent); }
+.nmenu__link.active strong { color: var(--accent); }
+.nav__links .nmenu__link .nav-new, .nmenu__link .nav-new { position: static; margin: 0; font-size: 9px; padding: 1px 7px; }
+
+/* the account icon sits with the actions on the right */
+.nmenu--account { margin-right: 6px; }
+.ed .nav--over .nmenu--account .nmenu__trigger:hover { color: #e8c48a; }
+
+/* with the shorter bar, the booking button fits down to the burger breakpoint */
+@media (min-width: 1061px) { .nav__cta { display: inline-flex !important; } }
+@media (max-width: 1060px) { .nmenu--account { display: none; } }
+@media (prefers-reduced-motion: reduce) { .nmenu__panel { animation: none; } .nmenu__chev, .nmenu__trigger::after { transition: none; } }
+/* the plain Contact link matches the menu triggers at every width */
+.ed .nav .nav__links--menus > a { font: 500 0.72rem/1 var(--font-body); letter-spacing: 0.16em; padding: 8px 0; }
+.ed .nav__links--menus { gap: clamp(22px, 2.4vw, 34px); }
+
+/* ---------- mega menu: one quiet panel, every group as a serif text column ---------- */
+.nmenu--mega { position: static; } /* the panel anchors to the fixed header itself */
+.nmenu--mega .nmenu__panel { left: 0; right: 0; top: 100%; translate: none; min-width: 0; padding: 0; border: 0;
+  border-bottom: 1px solid rgba(165, 132, 63, 0.22); box-shadow: 0 30px 60px -30px rgba(30, 20, 10, 0.35); animation: nmegaIn 0.25s ease; }
+@keyframes nmegaIn { from { opacity: 0; } }
+.nmenu--mega .nmenu__panel::before { top: calc(var(--nav-h, 84px) / -2 + 12px); height: calc(var(--nav-h, 84px) / 2 - 12px); }
+.nmenu--mega .nmenu__panel::after { left: 0; right: 0; height: 1px; background: linear-gradient(90deg, transparent, #c9a86a 25%, #c9a86a 75%, transparent); }
+.ed .nav .nmenu__panel, .ed .nav--over .nav__links .nmenu__panel a { text-shadow: none; }
+
+.nmega2 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding-block: 40px 44px; }
+.nmega2__col { padding: 0 clamp(20px, 3vw, 56px); border-left: 1px solid rgba(165, 132, 63, 0.18); }
+.nmega2__col:first-child { padding-left: 0; border-left: 0; }
+.nmega2__kicker { display: inline-block; margin: 0 0 22px; padding-bottom: 8px; border-bottom: 1px solid transparent;
+  font: 500 0.64rem/1 var(--font-body); letter-spacing: 0.3em; text-transform: uppercase; color: #9a8f82; transition: color 0.3s, border-color 0.3s; }
+.nmega2__col.is-current .nmega2__kicker { color: #a5843f; border-bottom-color: #c9a86a; }
+.nmega2 ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
+.ed .nav__links .nmenu__panel a.nmega2__link, .nmega2__link { display: grid; gap: 4px; padding: 0; border: 0; color: #1d1a17; text-decoration: none;
+  text-transform: none; letter-spacing: 0; white-space: normal; font: 400 0.85rem/1.3 var(--font-body); }
+.ed .nav__links .nmenu__panel a.nmega2__link::after { display: none; }
+.nmega2__link strong { display: inline-flex; align-items: center; gap: 10px; width: max-content; max-width: 100%;
+  font: 400 1.45rem/1.15 var(--font-head); color: #1d1a17; background: linear-gradient(#c9a86a, #c9a86a) 0 100% / 0 1px no-repeat; transition: color 0.25s, background-size 0.35s ease; }
+.nmega2__link small { font: 300 0.78rem/1.4 var(--font-body); color: #8a8178; }
+.nmega2__link:hover strong, .nmega2__link:focus-visible strong { color: var(--accent); background-size: 100% 1px; }
+.nmega2__link:focus-visible { outline: none; }
+.nmega2__link.active strong { color: var(--accent); }
+.nav__links .nmega2__link .nav-new.nav-new { position: static; margin: 0; font-size: 9px; padding: 1px 7px; }
+@media (max-width: 1240px) { .nmega2__link strong { font-size: 1.28rem; } }
+@media (prefers-reduced-motion: reduce) { .nmenu--mega .nmenu__panel { animation: none; } }
+/* header and open mega panel share one surface */
+.ed .nav.nav--mega:not(.nav--open) { background: #fffdf9; backdrop-filter: none; -webkit-backdrop-filter: none; border-bottom-color: transparent; transition: none; }
+.nav--mega .nmenu--mega .nmenu__panel::after { background: linear-gradient(90deg, transparent, rgba(201, 168, 106, 0.45) 20%, rgba(201, 168, 106, 0.45) 80%, transparent); }
+/* per-menu panel: intro + this group's links as text columns */
+.nmega2 { grid-template-columns: minmax(220px, 0.9fr) minmax(0, 3fr); gap: clamp(28px, 4vw, 64px); align-items: start; padding-block: 38px 42px; }
+.nmega2__intro { padding-right: clamp(20px, 3vw, 48px); border-right: 1px solid rgba(165, 132, 63, 0.2); }
+.nmega2__intro .nmega2__kicker { color: #a5843f; border-bottom-color: #c9a86a; margin-bottom: 18px; }
+.nmega2__intro h3 { margin: 0 0 10px; font: 400 2.2rem/1.05 var(--font-head); color: #1d1a17; text-transform: none; letter-spacing: 0; }
+.nmega2__intro p:not(.nmega2__kicker) { margin: 0; font: 300 0.86rem/1.6 var(--font-body); color: #8a8178; max-width: 28ch; }
+.nmega2 .nmega2__list { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; padding-top: 6px; }
+.nmega2__list li { padding: 0 clamp(14px, 1.8vw, 28px); border-left: 1px solid rgba(165, 132, 63, 0.14); }
+.nmega2__list li:first-child { padding-left: 0; border-left: 0; }
+.ed .nav__links .nmenu__panel a.nmega2__link { gap: 8px; }
+.nmega2__num { font: 500 0.62rem/1 var(--font-body); letter-spacing: 0.2em; color: #c9a86a; }
+.nmega2__list .nmega2__link strong { white-space: nowrap; }
+@media (max-width: 1240px) { .nmega2 { grid-template-columns: minmax(180px, 0.8fr) minmax(0, 3fr); } .nmega2__intro h3 { font-size: 1.8rem; } .nmega2__list .nmega2__link strong { font-size: 1.15rem; white-space: normal; } }
+
+/* ---------- phone / tablet drawer: grouped like the desktop mega menu ---------- */
+.drawer__links--groups { list-style: none; padding: 0; }
+.ed .drawer__toggle { width: 100%; display: flex; align-items: center; background: none; border: 0; border-bottom: 1px solid rgba(29, 26, 23, 0.1); text-align: left; cursor: pointer; color: inherit; font: inherit; }
+.drawer__toggle .drawer__text { flex: 1; min-width: 0; display: grid; }
+.drawer__toggle .drawer__text strong { display: inline-flex; align-items: center; gap: 10px; }
+.drawer__toggle .drawer__text small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.drawer__toggle .nav-new { position: static; margin: 0; font: 600 9px/1 var(--font-body); padding: 3px 7px; }
+.drawer__chev { flex: none; color: #a5843f; transition: transform 0.35s ease; }
+.drawer__group.is-open .drawer__chev { transform: rotate(45deg); }
+.ed .drawer__group.is-active .drawer__toggle .drawer__num { color: var(--accent); }
+.ed .drawer__group.is-open .drawer__toggle .drawer__text small { opacity: 0; }
+
+.drawer__panel { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows 0.4s cubic-bezier(.2,.8,.2,1), visibility 0s 0.4s; }
+.drawer__group.is-open .drawer__panel { grid-template-rows: 1fr; visibility: visible; transition: grid-template-rows 0.4s cubic-bezier(.2,.8,.2,1); }
+.drawer__sub { overflow: hidden; min-height: 0; list-style: none; margin: 0; padding: 0 0 0 40px; }
+.drawer__sub li:first-child { padding-top: 6px; }
+.drawer__sub li:last-child { padding-bottom: 14px; border-bottom: 1px solid rgba(29, 26, 23, 0.1); }
+.ed .drawer__sublink { display: grid; gap: 3px; padding: 10px 0 10px 16px; border-left: 1px solid rgba(165, 132, 63, 0.35); color: var(--text); text-decoration: none; transition: border-color 0.2s; }
+.drawer__sublink strong { display: inline-flex; align-items: center; gap: 10px; font: 400 1.2rem/1.15 var(--font-head); color: #1d1a17; }
+.drawer__sublink small { font: 300 0.76rem/1.4 var(--font-body); color: var(--muted); }
+.drawer__sublink .nav-new { position: static; margin: 0; font: 600 9px/1 var(--font-body); padding: 3px 7px; }
+.ed .drawer__sublink.active { border-left: 2px solid var(--accent); }
+.ed .drawer__sublink.active strong { color: var(--accent); font-style: italic; }
+.ed .drawer__sublink:active { background: rgba(165, 132, 63, 0.08); }
+@media (prefers-reduced-motion: reduce) { .drawer__panel, .drawer__chev { transition: none; } }
+.ed .drawer__group.is-open .drawer__toggle .drawer__text small { opacity: 1; color: #a5843f; }
+.drawer__sub li:last-child { border-bottom: 0; }
+.drawer__group.is-open .drawer__panel { border-bottom: 1px solid rgba(29, 26, 23, 0.1); }

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Countdown, CalendarButtons, MusicToggle, Gallery, Film, Rsvp, Wishes, Share, fmtDate, initials, mapLink, useInviteReveal } from '../parts.jsx';
+import { burst3D } from '../three.jsx';
 
 /** Gold ornament divider. */
 const Ornament = () => (
@@ -113,6 +114,7 @@ export default function Royal({ inv, slug, token, preview }) {
 
   const open = () => {
     setLeaving(true);
+    burst3D();
     if (inv.music) setPlaying(true);
     setTimeout(() => setOpened(true), 2100);
   };

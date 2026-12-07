@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { api } from '../api.js';
+import { can3D } from './three.jsx';
 import Royal from './templates/Royal.jsx';
 import Editorial from './templates/Editorial.jsx';
 import { BlushGarden, MarigoldMela, MidnightDeco, ModernMinimal } from './templates/Collection.jsx';
@@ -17,6 +18,9 @@ import '../invite-mela.css';
 import '../invite-deco.css';
 import '../invite-minimal.css';
 import '../invite-cinema.css';
+
+// three.js layer: its own chunk, fetched only in the browser.
+const Scene3D = lazy(() => import('./Scene3D.jsx'));
 
 /** Theme registry: add a new theme here and it becomes available in Admin → Invitations. */
 export const TEMPLATES = {
@@ -51,6 +55,8 @@ export default function InvitePage() {
   const [error, setError] = useState('');
   const [pw, setPw] = useState('');
   const [pwErr, setPwErr] = useState('');
+  const [fx, setFx] = useState(false);
+  useEffect(() => { setFx(can3D()); }, []);
 
   useEffect(() => {
     setInv(null); setError('');
@@ -118,6 +124,7 @@ export default function InvitePage() {
       {inv.preview && <div className="inv-preview">{draft ? 'Preview · not published yet · RSVPs are off' : 'Preview · only people with this link can see it'}</div>}
       {draft && <div className="inv-watermark" aria-hidden="true">{Array.from({ length: 24 }, (_, i) => <span key={i}>Preview</span>)}</div>}
       <Theme inv={inv} slug={slug} token={token} preview={preview} />
+      {fx && <Suspense fallback={null}><Scene3D key={`${slug}-${key}`} theme={key} gate={inv.features?.envelope !== false} accent={t.accent} /></Suspense>}
     </div>
   );
 }

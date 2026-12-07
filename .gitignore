@@ -7,6 +7,7 @@ uploads/*
 
 # production secrets for Hostinger
 deploy/hostinger.env
+deploy/hostinger-import.env
 
 # build artifacts / logs
 *.zip

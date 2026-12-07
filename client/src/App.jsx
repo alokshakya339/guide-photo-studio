@@ -9,6 +9,7 @@ import { Albums, Album } from './pages/Albums.jsx';
 import GiftCards from './pages/GiftCards.jsx';
 import InvitePage from './invites/InvitePage.jsx';
 import Invites from './pages/Invites.jsx';
+import ShaadiByGuide from './pages/ShaadiByGuide.jsx';
 import { ClientLogin, ClientGallery } from './pages/ClientGallery.jsx';
 import Admin from './pages/Admin.jsx';
 import Careers from './pages/Careers.jsx';
@@ -59,6 +60,7 @@ export default function App() {
             <Route path="privacy" element={<Privacy />} />
             <Route path="gift-cards" element={<GiftCards />} />
             <Route path="invites" element={<Invites />} />
+            <Route path="shaadi-by-guide" element={<ShaadiByGuide />} />
             <Route path="client" element={<ClientLogin />} />
             <Route path="client/:slug" element={<ClientGallery />} />
             <Route path="account/login" element={<Login />} />

@@ -14,6 +14,7 @@ import KindWords from '../components/KindWords.jsx';
 import Highlights from '../components/Highlights.jsx';
 import ShootPicker from '../components/ShootPicker.jsx';
 import StickerWall from '../components/StickerWall.jsx';
+import { ShaadiBanner } from '../components/ShaadiPromo.jsx';
 import { LatestPosts } from './Blog.jsx';
 import { useTitle, useReveal, CountUp, Loader } from '../components/common.jsx';
 import { IconArrow, IconPhone, IconWhatsApp } from '../components/Icons.jsx';
@@ -110,6 +111,9 @@ export default function Home() {
   return (
     <>
       <Hero />
+
+      {/* Shaadi by Guide campaign, right under the hero */}
+      <ShaadiBanner />
 
       {/* Instagram-style story highlights */}
       <Highlights />

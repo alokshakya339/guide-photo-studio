@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { SITE } from '../site.js';
@@ -6,6 +6,8 @@ import { useApi } from '../api.js';
 import { useMounted } from './common.jsx';
 import { useAccount } from '../account/AccountContext.jsx';
 import InstallApp from './InstallApp.jsx';
+import '../navmenu.css';
+import { ShaadiNudge, CAMPAIGN_ON, CAMPAIGN_PATH } from './ShaadiPromo.jsx';
 import {
   IconInstagram, IconFacebook, IconYoutube, IconPhone, IconMail, IconPin, IconClock, IconArrow, IconWhatsApp,
 } from './Icons.jsx';
@@ -22,12 +24,13 @@ const NAV = [
   { to: '/about', label: 'Our Studio', hint: 'Our story & the team' },
   { to: '/gift-cards', label: 'Gift Cards', hint: 'Give the gift of memories' },
   { to: '/invites', label: 'Invites', hint: 'Digital wedding invitations' },
+  ...(CAMPAIGN_ON ? [{ to: CAMPAIGN_PATH, label: 'Shaadi Reels', hint: 'Same-day wedding reels for Instagram', isNew: true }] : []),
   { to: '/blog', label: 'Blog', hint: 'Tips, ideas & stories' },
   { to: '/contact', label: 'Contact', hint: 'Check dates & enquire' },
 ];
 
 
-/** Header account link: "Log in" when signed out, the customer's first name when signed in. */
+/** Drawer account link: "Log in" when signed out, the customer's first name when signed in. */
 function AccountLink({ className = '', onDark }) {
   const { user, loading } = useAccount();
   if (loading) return <span className={`nav__account ${className}`} aria-hidden="true" />;
@@ -40,23 +43,165 @@ function AccountLink({ className = '', onDark }) {
   );
 }
 
-/** Header link to the private client gallery login (gallery name + password). */
-function ClientGalleryLink({ className = '', onDark }) {
+const byPath = (to) => [...NAV, CAREERS, CLIENT_GALLERY].find((n) => n.to === to);
+
+// Desktop mega menu: any group opens one panel listing every group as a text column.
+const MENUS = [
+  { label: 'Work', title: 'Our work', text: 'Weddings, pre-weddings and films from across Delhi NCR.', items: ['/portfolio', '/albums', '/films'] },
+  { label: 'Services', title: 'What we do', text: 'Photography, films, reels, invitations and gifting.', items: ['/services', ...(CAMPAIGN_ON ? [CAMPAIGN_PATH] : []), '/invites', '/gift-cards'] },
+  { label: 'Studio', title: 'The studio', text: 'The family behind the camera, our journal and your gallery.', items: ['/about', '/blog', '/careers', '/client'] },
+].map((m) => ({ ...m, mega: true, items: m.items.map(byPath).filter(Boolean) }));
+
+const Chevron = () => <svg className="nmenu__chev" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>;
+
+/**
+ * One header dropdown. Opens on hover (mouse) or click/Enter/Space (touch, keyboard);
+ * closes on Escape, outside click, leaving it, or navigation.
+ */
+function NavMenu({ label, items, align = 'center', trigger, triggerLabel, className = '', mega = false, title, text, onToggle }) {
+  const [open, setOpen] = useState(false);
+  const { pathname } = useLocation();
+  const ref = useRef(null);
+  const timer = useRef(0);
+  const id = `nmenu-${label.toLowerCase().replace(/\W+/g, '-')}`;
+  const active = items.some((n) => pathname === n.to || pathname.startsWith(`${n.to}/`));
+  const hasNew = items.some((n) => n.isNew);
+
+  useEffect(() => { setOpen(false); }, [pathname]);
+  useEffect(() => { onToggle?.(label, open); }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!open) return undefined;
+    const onDown = (e) => { if (!ref.current?.contains(e.target)) setOpen(false); };
+    const onKey = (e) => { if (e.key === 'Escape') { setOpen(false); ref.current?.querySelector('.nmenu__trigger')?.focus(); } };
+    document.addEventListener('pointerdown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => { document.removeEventListener('pointerdown', onDown); document.removeEventListener('keydown', onKey); };
+  }, [open]);
+  const hover = (v) => (e) => {
+    if (e.pointerType !== 'mouse') return;
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setOpen(v), v ? 60 : 160);
+  };
+
   return (
-    <Link to="/client" className={`nav__account nav__gallery ${className} ${onDark ? 'is-light' : ''}`} aria-label="Client gallery login">
-      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="3" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /></svg>
-      <span>Client gallery</span>
-    </Link>
+    <div className={`nmenu nmenu--${align} ${mega ? 'nmenu--mega' : ''} ${open ? 'is-open' : ''} ${active ? 'is-active' : ''} ${className}`} ref={ref} onPointerEnter={hover(true)} onPointerLeave={hover(false)}>
+      <button type="button" className="nmenu__trigger" aria-expanded={open} aria-controls={id} aria-label={triggerLabel} onClick={() => setOpen((o) => !o)}>
+        {trigger || <>{label}{hasNew && <i className="nmenu__dot" aria-hidden="true" />}</>}
+        <Chevron />
+      </button>
+      <div className="nmenu__panel" id={id} hidden={!open}>
+        {mega ? (
+          <div className="container nmega2" style={{ '--cols': items.length }}>
+            <div className="nmega2__intro">
+              <p className="nmega2__kicker">{label}</p>
+              <h3>{title}</h3>
+              <p>{text}</p>
+            </div>
+            <ul className="nmega2__list">
+              {items.map((n, i) => (
+                <li key={n.to}>
+                  <NavLink to={n.to} end={n.end} className="nmega2__link" onClick={() => setOpen(false)}>
+                    <span className="nmega2__num">{String(i + 1).padStart(2, '0')}</span>
+                    <strong>{n.label}{n.isNew && <span className="nav-new">New</span>}</strong>
+                    {n.hint && <small>{n.hint}</small>}
+                  </NavLink>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : (
+        <ul>
+          {items.map((n) => (
+            <li key={n.to}>
+              <NavLink to={n.to} end={n.end} className="nmenu__link" onClick={() => setOpen(false)}>
+                <strong>{n.label}{n.isNew && <span className="nav-new">New</span>}</strong>
+                {n.hint && <small>{n.hint}</small>}
+              </NavLink>
+            </li>
+          ))}
+        </ul>
+        )}
+      </div>
+    </div>
   );
 }
 
-// Desktop header: logo left, links centred, account + booking right (the logo is the way home).
-// Services & Pricing stays out of the header; the footer still links to it. Films is in the desktop bar,
-// but not the menu: on phones the bottom tab bar already has it.
-const HEADER_HIDDEN = ['/', '/services', '/albums']; // Albums: linked from the Portfolio page, menu and footer
-const MENU_HIDDEN = ['/films', '/services']; // the menu keeps Home
-const NAV_DESKTOP = NAV.filter((n) => !HEADER_HIDDEN.includes(n.to));
-const NAV_MENU = NAV.filter((n) => !MENU_HIDDEN.includes(n.to));
+/** Phone/tablet drawer: Home, the same Work / Services / Studio groups as the desktop mega menu (accordions), Contact. */
+function DrawerMenu() {
+  const { pathname } = useLocation();
+  const inGroup = (g) => g.items.some((n) => pathname === n.to || pathname.startsWith(`${n.to}/`));
+  const [openGroup, setOpenGroup] = useState(() => MENUS.find(inGroup)?.label || '');
+  const home = byPath('/');
+  const contact = byPath('/contact');
+  const Row = ({ n, i }) => (
+    <li style={{ '--i': i }}>
+      <NavLink to={n.to} end={n.end} className="drawer__link">
+        <span className="drawer__num">{String(i + 1).padStart(2, '0')}</span>
+        <span className="drawer__text"><strong>{n.label}</strong><small>{n.hint}</small></span>
+        <IconArrow width={20} height={20} className="drawer__arrow" />
+      </NavLink>
+    </li>
+  );
+  return (
+    <ol className="drawer__links drawer__links--groups">
+      <Row n={home} i={0} />
+      {MENUS.map((g, gi) => {
+        const isOpen = openGroup === g.label;
+        const id = `drawer-${g.label.toLowerCase()}`;
+        return (
+          <li key={g.label} style={{ '--i': gi + 1 }} className={`drawer__group ${isOpen ? 'is-open' : ''} ${inGroup(g) ? 'is-active' : ''}`}>
+            <button type="button" className="drawer__link drawer__toggle" aria-expanded={isOpen} aria-controls={id} onClick={() => setOpenGroup(isOpen ? '' : g.label)}>
+              <span className="drawer__num">{String(gi + 2).padStart(2, '0')}</span>
+              <span className="drawer__text">
+                <strong>{g.label}{g.items.some((n) => n.isNew) && <span className="nav-new">New</span>}</strong>
+                <small>{isOpen ? g.text : g.items.map((n) => n.label).join(' · ')}</small>
+              </span>
+              <svg className="drawer__chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+            </button>
+            <div className="drawer__panel" id={id}>
+              <ul className="drawer__sub">
+                {g.items.map((n) => (
+                  <li key={n.to}>
+                    <NavLink to={n.to} end={n.end} className="drawer__sublink">
+                      <strong>{n.label}{n.isNew && <span className="nav-new">New</span>}</strong>
+                      {n.hint && <small>{n.hint}</small>}
+                    </NavLink>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </li>
+        );
+      })}
+      <Row n={contact} i={MENUS.length + 1} />
+    </ol>
+  );
+}
+
+/** Account menu: client gallery login + customer account, behind one icon. */
+function AccountMenu() {
+  const { user, loading } = useAccount();
+  const first = user ? String(user.name || 'Account').split(' ')[0] : '';
+  const items = [
+    { to: '/client', label: 'Client gallery', hint: 'View & download your wedding photos' },
+    user ? { to: '/account', label: `My account`, hint: `Signed in as ${first}` } : { to: '/account/login', label: 'Log in', hint: 'Invitations, gift cards & profile' },
+  ];
+  return (
+    <NavMenu
+      label="Account"
+      align="end"
+      className="nmenu--account"
+      items={loading ? items.slice(0, 1) : items}
+      triggerLabel={user ? `Account menu, signed in as ${first}` : 'Account menu: client gallery and log in'}
+      trigger={(
+        <>
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7" /></svg>
+          {first && <span className="nmenu__name">{first}</span>}
+        </>
+      )}
+    />
+  );
+}
 
 function Navbar() {
   const mounted = useMounted();
@@ -75,23 +220,27 @@ function Navbar() {
     document.body.style.overflow = open ? 'hidden' : '';
   }, [open]);
   // Transparent, light-on-dark header only while it sits over the home page's photo hero.
-  const over = pathname === '/' && !scrolled && !open;
+  // While a mega menu is open the bar takes the panel's light surface, so header + panel read as one.
+  const [megaOpen, setMegaOpen] = useState([]);
+  const onMega = (label, isOpen) => setMegaOpen((l) => (isOpen ? [...l.filter((x) => x !== label), label] : l.filter((x) => x !== label)));
+  const mega = megaOpen.length > 0 && !open;
+  const over = pathname === '/' && !scrolled && !open && !mega;
   const darkApp = pathname.startsWith('/client/') || pathname.startsWith('/admin'); // galleries + admin keep the dark theme
 
   return (
     <>
-    <header className={`nav ${scrolled || pathname !== '/' ? 'nav--solid' : ''} ${open ? 'nav--open' : ''} ${over ? 'nav--over' : ''}`}>
+    <header className={`nav ${scrolled || pathname !== '/' ? 'nav--solid' : ''} ${open ? 'nav--open' : ''} ${over ? 'nav--over' : ''} ${mega ? 'nav--mega' : ''}`}>
       <div className="container nav__inner nav__inner--bar">
         <Link to="/" className={`nav__logo ${over || darkApp ? 'is-light' : ''}`} aria-label={`${SITE.name} home`}>
           <img className="nav__logo-dark" src="/images/brand/logo-dark.png" alt={SITE.name} width="120" height="48" />
           <img className="nav__logo-light" src="/images/brand/logo.png" alt="" aria-hidden="true" width="120" height="48" />
         </Link>
-        <nav className="nav__links" aria-label="Main">
-          {NAV_DESKTOP.map((n) => <NavLink key={n.to} to={n.to} end={n.end}>{n.label}</NavLink>)}
+        <nav className="nav__links nav__links--menus" aria-label="Main">
+          {MENUS.map((m) => <NavMenu key={m.label} {...m} onToggle={onMega} />)}
+          <NavLink to="/contact">Contact</NavLink>
         </nav>
         <div className="nav__actions">
-          <ClientGalleryLink onDark={over} />
-          <AccountLink onDark={over} />
+          <AccountMenu />
           <Link to="/contact" className="nav__cta">
             <span>Book a date</span>
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
@@ -111,20 +260,7 @@ function Navbar() {
       <div className="nav__drawer" hidden={!open} aria-label="Menu">
         <div className="drawer__scroll">
           <p className="drawer__eyebrow">Menu</p>
-          <ol className="drawer__links">
-            {[...NAV_MENU, CLIENT_GALLERY, CAREERS].map((n, i) => (
-              <li key={n.to} style={{ '--i': i }}>
-                <NavLink to={n.to} end={n.end} className="drawer__link">
-                  <span className="drawer__num">{String(i + 1).padStart(2, '0')}</span>
-                  <span className="drawer__text">
-                    <strong>{n.label}</strong>
-                    <small>{n.hint}</small>
-                  </span>
-                  <IconArrow width={20} height={20} className="drawer__arrow" />
-                </NavLink>
-              </li>
-            ))}
-          </ol>
+          <DrawerMenu />
 
           <div className="drawer__quick" style={{ '--i': NAV.length + 1 }}>
             <a href={`tel:${SITE.phoneRaw}`}><IconPhone width={20} height={20} /><span>Call</span></a>
@@ -224,7 +360,7 @@ function Footer() {
         <div>
           <h4>Explore</h4>
           <ul className="footer__links">
-            {NAV.slice(1).map((n) => <li key={n.to}><Link to={n.to}>{n.label}</Link></li>)}
+            {NAV.slice(1).map((n) => <li key={n.to}><Link to={n.to}>{n.label}{n.isNew && <span className="footer__tag">New</span>}</Link></li>)}
             <li><Link to="/client">Client gallery login</Link></li>
             <li><Link to="/careers">Careers <span className="footer__tag">Hiring</span></Link></li>
             <li><Link to="/privacy">Privacy policy</Link></li>
@@ -373,6 +509,7 @@ export default function Layout() {
       <Footer />
       <TabBar />
       <InstallApp />
+      <ShaadiNudge />
       <a
         className={`wa-float ${wa.scrolled ? 'is-scrolled' : ''} ${wa.hiddenHere ? 'is-hidden-here' : ''} ${wa.overForm ? 'is-over-form' : ''}`}
         href={`https://wa.me/${SITE.whatsapp}?text=${encodeURIComponent('Hi Guide Photo Studio, I would like to enquire about a shoot.')}`}

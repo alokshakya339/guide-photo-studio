@@ -221,3 +221,12 @@
   .rjw-hero__names > span { opacity: 1; filter: none; transform: none; }
   .rjw-plaque__reel, .rjw-scroll__sheet, .rjw-scroll__inner { transition-duration: 0.01s !important; transition-delay: 0s !important; }
 }
+
+/* ---- three.js layers (rajwada3d.jsx) ---- */
+.rjw-gate3d { position: absolute !important; inset: 0; z-index: 0; }
+.rjw-gate.has-3d .rjw-door { visibility: hidden; }
+.rjw-gate.has-3d .rjw-gate__card { box-shadow: 0 0 0 1px var(--rj-gold), 0 0 0 7px #fbf6ec, 0 0 0 8px rgba(217, 165, 74, 0.7), 0 30px 80px rgba(20, 2, 6, 0.75), 0 0 120px rgba(255, 190, 110, 0.25); }
+.rjw-hero__3d { position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: 0; animation: rjwIn3d 1.6s ease 0.4s forwards; }
+.rjw-hero__names, .rjw-hero__base { z-index: 2; }
+@keyframes rjwIn3d { to { opacity: 1; } }
+.rjw-gate.has-3d.is-opening { animation-delay: 1.95s; animation-duration: 0.45s; }

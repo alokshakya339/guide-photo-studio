@@ -25,11 +25,11 @@ export const formatDate = (iso) => {
 /**
  * Themed date picker (replaces native <input type="date"> so the calendar looks the same on every
  * device and opens next to the field). Value is a 'YYYY-MM-DD' string, like the native input.
- * props: value, onChange(isoString | ''), min, max ('YYYY-MM-DD'), placeholder, invalid, ariaLabel,
+ * props: value, onChange(isoString | ''), min, max ('YYYY-MM-DD'), placeholder, invalid, ariaLabel, popClassName (styles the popup),
  *        id, className, clearable (default true), size: 'md' | 'sm'
  */
 export default function DatePicker({
-  value, onChange, min, max, placeholder = 'Pick a date', invalid, ariaLabel, id, className = '', clearable = true, size = 'md',
+  value, onChange, min, max, placeholder = 'Pick a date', invalid, ariaLabel, id, className = '', clearable = true, size = 'md', popClassName = '',
 }) {
   const sel = fromIso(value);
   const lo = fromIso(min);
@@ -153,7 +153,7 @@ export default function DatePicker({
           role="dialog"
           aria-modal="false"
           aria-label={ariaLabel ? `Choose ${ariaLabel.toLowerCase()}` : 'Choose a date'}
-          className={`dp__pop ${pos.up ? 'is-up' : ''}`}
+          className={`dp__pop ${pos.up ? 'is-up' : ''} ${popClassName}`}
           style={{ left: pos.left, top: pos.top, bottom: pos.bottom, width: pos.width }}
           onKeyDown={onPopKey}
         >

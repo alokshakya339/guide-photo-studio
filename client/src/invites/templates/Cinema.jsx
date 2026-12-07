@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Countdown, CalendarButtons, MusicToggle, fmtDate, mapLink, useInviteReveal } from '../parts.jsx';
-import { Lightbox, paragraphs } from '../three.jsx';
+import { Lightbox, paragraphs, burst3D } from '../three.jsx';
 import Tail from '../tail.jsx';
 
 /**
@@ -159,7 +159,7 @@ export default function Cinema({ inv, slug, token, preview }) {
     v.play().catch(() => {});
   }, [useVideo]);
 
-  const open = () => { if (state !== 'closed') return; setState('opening'); if (inv.music) setPlaying(true); };
+  const open = () => { if (state !== 'closed') return; setState('opening'); burst3D(); if (inv.music) setPlaying(true); };
   const n1 = String(inv.partner1 || ''); const n2 = String(inv.partner2 || '');
   const date = fmtDate(inv.weddingDate, { day: 'numeric', month: 'long', year: 'numeric' });
   const lead = inv.families || inv.headline || 'We’re getting married';

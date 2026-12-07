@@ -46,6 +46,7 @@ const PAGES = {
   '/albums': { title: 'Wedding Albums — Flip Through Real Weddings', description: 'Flip through real wedding albums by Guide Photo Studio, Noida: turn the pages of the book, browse the gallery or watch the story play.', priority: '0.8', changefreq: 'monthly', image: '/images/wedding/w15.jpg' },
   '/blog': { title: 'Wedding Photography Blog — Tips, Ideas & Stories', description: 'Wedding and pre-wedding photography tips, planning ideas and real stories from Guide Photo Studio, a family studio in Noida.', priority: '0.7', changefreq: 'weekly' },
   '/careers': { title: 'Careers — Join Our Photography Team', description: 'Work with Guide Photo Studio in Noida: photographers, cinematographers, editors and more. See open roles and apply online.', priority: '0.5', changefreq: 'monthly' },
+  '/shaadi-by-guide': { title: 'Shaadi by Guide — Same-Day Wedding Reels in Delhi NCR', description: 'Shaadi by Guide — Delhi NCR ke wedding content creators. Same-day vertical wedding reels, BTS and candid moments from haldi to vidaai. Book on WhatsApp.', priority: '0.7', changefreq: 'monthly', image: '/images/shaadi/logo.webp' },
   '/privacy': { title: 'Privacy Policy', description: 'How Guide Photo Studio collects, uses and protects your personal information and your photographs.', priority: '0.2', changefreq: 'yearly' },
 };
 /**

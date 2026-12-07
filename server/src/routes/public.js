@@ -169,7 +169,7 @@ router.post('/inquiries', inquiryLimiter, async (req, res) => {
   });
   res.status(201).json({ ok: true, id: inquiry._id });
   const wa = waLink(phone);
-  const title = corporate ? 'New corporate enquiry' : 'New enquiry';
+  const title = corporate ? 'New corporate enquiry' : source === 'shaadi-by-guide' ? 'New Shaadi by Guide enquiry' : 'New enquiry';
   studioAlert(title, [
     ['Name', name], ['Phone', phone], ['Email', email], ['Company', company], ['Designation', designation],
     ['Event', eventType], ['Date', fmtDate(inquiry.eventDate)], ['Location', location], ['Budget', budget],
@@ -179,6 +179,7 @@ router.post('/inquiries', inquiryLimiter, async (req, res) => {
     replyTo: email,
     actions: [wa && { label: 'Reply on WhatsApp', href: wa }, { label: 'Call', href: `tel:${String(phone).replace(/[^\d+]/g, '')}` }].filter(Boolean),
     note: 'Saved in Admin → Enquiries.',
+    badge: source === 'shaadi-by-guide' ? { label: 'Shaadi by Guide · same-day reels', color: '#d1126e' } : corporate ? { label: 'Corporate', color: '#1d1a17' } : undefined,
   });
 });
 

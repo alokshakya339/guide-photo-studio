@@ -13,6 +13,15 @@ export const roman = (n) => {
   return out;
 };
 
+/** 3D only where it will run smoothly and is welcome: WebGL present, no reduced-motion preference. */
+export const can3D = () => {
+  if (typeof window === 'undefined' || reduced()) return false;
+  try { const c = document.createElement('canvas'); return Boolean(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; }
+};
+
+/** Tell the three.js layer (Scene3D) the guest opened the invitation, so its vortex bursts past the camera. */
+export const burst3D = () => { try { window.dispatchEvent(new Event('inv3d:open')); } catch { /* SSR */ } };
+
 /** Opening-screen state shared by the three themes. `ms` = length of the opening animation. */
 export function useOpening(inv, ms) {
   const f = inv.features || { envelope: true, countdown: true, animations: false };
@@ -22,6 +31,7 @@ export function useOpening(inv, ms) {
   const open = () => {
     if (leaving) return;
     setLeaving(true);
+    burst3D();
     if (inv.music) setPlaying(true);
     setTimeout(() => { setOpened(true); window.scrollTo(0, 0); }, reduced() ? 60 : ms);
   };

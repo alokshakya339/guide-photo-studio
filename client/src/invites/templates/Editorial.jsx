@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Countdown, CalendarButtons, MusicToggle, Film, Rsvp, Wishes, Share, fmtDate, initials, mapLink, useInviteReveal } from '../parts.jsx';
+import { burst3D } from '../three.jsx';
 import { Petals, GoldDust, ScrollThread, useTapSparkles, Letters } from './Royal.jsx';
 
 /**
@@ -147,6 +148,7 @@ export default function Editorial({ inv, slug, token, preview }) {
 
   const open = () => {
     setLeaving(true);
+    burst3D();
     if (inv.music) setPlaying(true);
     setTimeout(() => setOpened(true), 1500);
   };

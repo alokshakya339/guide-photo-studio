@@ -137,7 +137,9 @@ function Scene({ album, faces, single, flipped, setReady }) {
 
   // paint the faces around the open spread (and drop those far away to save memory)
   const res = size.width < 700 ? [600, 800] : [768, 1024];
-  const painted = useRef(new Map()); // `${k}:front|back` → true
+  // `${k}:front|back` → true; a fresh cache whenever the materials are rebuilt (e.g. spread → single page
+  // on phones, where useNarrow flips after mount), otherwise the new pages are skipped and stay blank
+  const painted = useMemo(() => ({ current: new Map() }), [mats]);
   const paperBack = useRef(null);
   useEffect(() => {
     let live = true;
@@ -214,8 +216,10 @@ function Scene({ album, faces, single, flipped, setReady }) {
   // a gentle tilt that follows the pointer
   useFrame((state, dt) => {
     if (!tilt.current) return;
-    tilt.current.rotation.y = THREE.MathUtils.damp(tilt.current.rotation.y, state.pointer.x * 0.1, 3, dt);
-    tilt.current.rotation.x = THREE.MathUtils.damp(tilt.current.rotation.x, -0.12 + state.pointer.y * 0.05, 3, dt);
+    // phones: no pointer to follow (the last tap would leave the page skewed), so just the resting tilt
+    const px = single ? 0 : state.pointer.x; const py = single ? 0 : state.pointer.y;
+    tilt.current.rotation.y = THREE.MathUtils.damp(tilt.current.rotation.y, px * 0.1, 3, dt);
+    tilt.current.rotation.x = THREE.MathUtils.damp(tilt.current.rotation.x, -0.12 + py * 0.05, 3, dt);
   });
 
   return (

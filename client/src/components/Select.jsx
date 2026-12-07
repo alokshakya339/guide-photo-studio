@@ -10,10 +10,10 @@ export const TONES = {
 /**
  * Custom dropdown (replaces native <select> so the menu matches the theme).
  * props: value, onChange(value), options: [{ value, label, hint?, tone? } | string],
- *        placeholder, size: 'md' | 'sm', invalid, ariaLabel, id, className, toneDots
+ *        placeholder, size: 'md' | 'sm', invalid, ariaLabel, id, className, toneDots, menuClassName (styles the popup menu)
  */
 export default function Select({
-  value, onChange, options, placeholder = 'Select…', size = 'md', invalid, ariaLabel, id, className = '', toneDots = false,
+  value, onChange, options, placeholder = 'Select…', size = 'md', invalid, ariaLabel, id, className = '', toneDots = false, menuClassName = '',
 }) {
   const opts = options.map((o) => (typeof o === 'string' ? { value: o, label: o } : o));
   const [open, setOpen] = useState(false);
@@ -120,7 +120,7 @@ export default function Select({
           id={listId}
           role="listbox"
           aria-label={ariaLabel}
-          className={`sel__menu ${pos.up ? 'is-up' : ''} sel__menu--${size}`}
+          className={`sel__menu ${pos.up ? 'is-up' : ''} sel__menu--${size} ${menuClassName}`}
           style={{ left: pos.left, top: pos.top, bottom: pos.bottom, minWidth: pos.width, maxHeight: pos.maxHeight }}
           onKeyDown={onKey}
         >
