@@ -611,6 +611,14 @@ function SectionsPane({ inv, set, errs }) {
           </div>
         )} />
 
+      <h4>Things to know</h4>
+      <p className="muted small">Short notes for guests: weather, where staff can stay, parking, travel. Shown by the <b>Shoreline</b> and <b>Phulkari</b> designs.</p>
+      <Rows rows={inv.essentials || []} onChange={(v) => set('essentials', v)} blank={{ label: '', text: '' }} max={8} addLabel="+ Add a note"
+        render={(r, u) => (<>
+          <Field label="Title"><input value={r.label} onChange={(e) => u('label', e.target.value)} placeholder="Weather" maxLength={40} /></Field>
+          <Field label="Note"><textarea rows={2} value={r.text} onChange={(e) => u('text', e.target.value)} placeholder="Warm days around 28°, breezy evenings: bring a light shawl." maxLength={300} /></Field>
+        </>)} />
+
       <h4>Hashtag</h4>
       <Field label="Wedding hashtag (optional)"><input value={inv.hashtag || ''} onChange={(e) => set('hashtag', e.target.value)} placeholder="#RiyaWedsRaman" maxLength={60} /></Field>
     </div>

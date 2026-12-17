@@ -32,8 +32,8 @@ const MOVED = new Set(['maternity', 'baby', 'birthday']);
 /** Public pages: title, description, sitemap priority / change frequency, share image. */
 const PAGES = {
   '/': {
-    title: `${BRAND} | Cinematic Wedding Photography in Noida`, full: true,
-    description: 'Cinematic wedding photography & films, pre-wedding and portrait shoots in Noida, Delhi NCR and destinations — a family studio, four generations strong.',
+    title: `${BRAND} Noida | Photographer in Sector 37, Since 1940s`, full: true,
+    description: 'Photo studio in Arun Vihar, Sector 37, Noida — wedding, pre-wedding & portrait photography by a 4-generation family studio. Visit, call or WhatsApp to book.',
     priority: '1.0', changefreq: 'weekly',
   },
   '/portfolio': { title: 'Wedding & Pre-Wedding Photography Portfolio', description: 'Real weddings, pre-wedding stories and portraits by Guide Photo Studio, photographed in Noida, across Delhi NCR and at destination weddings.', priority: '0.9', changefreq: 'weekly', image: '/images/wedding/w13.jpg' },
@@ -116,6 +116,7 @@ function businessJsonLd(origin, s) {
     '@type': ['ProfessionalService', 'LocalBusiness'],
     '@id': `${origin}/#studio`,
     name: BRAND,
+    alternateName: ['Guide Studio', 'Guide Photo Studio Noida'],
     url: `${origin}/`,
     logo: `${origin}/images/brand/logo-square.png`,
     image: `${origin}${DEFAULT_IMAGE}`,
@@ -126,7 +127,7 @@ function businessJsonLd(origin, s) {
     areaServed: [...CITIES.map((c) => c.name), 'Delhi NCR', 'India'],
     hasMap: 'https://www.google.com/maps/search/?api=1&query=Guide%20Photo%20Studio%2C%20Arun%20Vihar%2C%20Sector%2037%2C%20Noida',
     priceRange: '₹₹₹',
-    knowsAbout: ['Wedding photography', 'Wedding films', 'Pre-wedding shoots', 'Candid wedding photography', 'Portrait photography', 'Professional headshots', 'Corporate event photography', 'Corporate films', 'Product photography', 'Digital wedding invitations'],
+    knowsAbout: ['Photo studio', 'Wedding photography', 'Wedding films', 'Pre-wedding shoots', 'Candid wedding photography', 'Portrait photography', 'Professional headshots', 'Corporate event photography', 'Corporate films', 'Product photography', 'Digital wedding invitations'],
     founder: { '@type': 'Person', name: 'Parvesh Chopra' },
     slogan: 'Moments pass, but memories, if captured right, are eternal.',
     foundingDate: '1940',
@@ -410,7 +411,7 @@ function noscript(meta, title) {
     ...CORPORATE_CITIES.map((c) => [corporatePath(c.slug), `Corporate photographers in ${c.name}`]),
   ];
   const parts = title.split(' | ');
-  const heading = meta.full && parts.length > 1 ? parts[1] : parts[0]; // home: "Cinematic Wedding Photography in Noida"
+  const heading = meta.full && parts.length > 1 ? parts[1] : parts[0]; // home: "Photographer in Sector 37, Since 1940s"
   return `<noscript><h1>${esc(heading)}</h1><p>${esc(meta.description)}</p>`
     + '<p>Guide Photo Studio · 2013, near AVCC Club, Arun Vihar, Sector 37, Noida, Uttar Pradesh 201301 · +91 92051 28749</p>'
     + `<nav><ul>${links.map(([u, l]) => `<li><a href="${esc(meta.origin + u)}">${esc(l)}</a></li>`).join('')}</ul></nav></noscript>`;

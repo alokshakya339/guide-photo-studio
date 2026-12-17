@@ -143,8 +143,28 @@ router.get('/settings', async (_req, res) => {
 router.put('/settings', async (req, res) => {
   const data = req.body || {};
   if (typeof data !== 'object' || Array.isArray(data)) return res.status(400).json({ error: 'Invalid settings' });
+  // On/off is owned by the "Website status" switch (PUT /settings/status): keep the saved value, so saving
+  // this form from a tab opened earlier can't flip the website back on or off by accident.
+  const current = await Setting.findOne({ key: 'site' }).lean();
+  data.offline = { ...DEFAULT_SITE.offline, ...(data.offline || {}), enabled: !!current?.data?.offline?.enabled };
   const doc = await Setting.findOneAndUpdate({ key: 'site' }, { data }, { upsert: true, new: true });
   res.json({ ...DEFAULT_SITE, ...doc.data });
+});
+
+/** Website status switch (admin top bar): { online } — online:false shows visitors the offline notice. */
+router.get('/settings/status', async (_req, res) => {
+  const doc = await Setting.findOne({ key: 'site' }).lean();
+  res.json({ online: !doc?.data?.offline?.enabled });
+});
+
+router.put('/settings/status', async (req, res) => {
+  const { online } = req.body || {};
+  if (typeof online !== 'boolean') return res.status(400).json({ error: '`online` must be true or false' });
+  const doc = await Setting.findOne({ key: 'site' }).lean();
+  const offline = { ...DEFAULT_SITE.offline, ...(doc?.data?.offline || {}), enabled: !online };
+  if (doc) await Setting.updateOne({ key: 'site' }, { $set: { 'data.offline': offline } });
+  else await Setting.create({ key: 'site', data: { ...DEFAULT_SITE, offline } });
+  res.json({ online });
 });
 
 /* ---------------- BabySteps sub-brand content ---------------- */

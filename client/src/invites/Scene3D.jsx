@@ -31,11 +31,14 @@ const PRESETS = {
   scroll: [{ k: 'glow', n: 60, c: ['#e0a640', '#ffcf73'], rise: true, blend: 'normal' }, { k: 'flake', n: 22, c: ['#c99a3e', '#e6c27a'], gold: true }],
   codex: [{ k: 'flake', n: 40, c: ['#d4af37', '#f0d98a', '#a6802b'], gold: true }, { k: 'glow', n: 36, c: ['#ffcf80'], rise: true }],
   rajwada: [{ k: 'lantern', n: 12, c: ['#ff9a3c', '#ffb84d', '#ff7a2e'], rise: true, keep: 0.4 }, { k: 'glow', n: 50, c: ['#ffc46b', '#ffdd99'], rise: true, keep: 0.3 }],
+  shoreline: [{ k: 'petal', n: 30, c: ['#fff6e3', '#ffe0a3', '#f7b79c', '#ffffff'] }, { k: 'glow', n: 46, c: ['#e6fffb', '#bdeee8', '#fff4dc'], rise: true, blend: 'normal' }],
+  phulkari: [{ k: 'petal', n: 36, c: ['#f6a313', '#ffc626', '#ef7d10', '#d9476b'] }, { k: 'flake', n: 24, c: ['#e9b23a', '#f5d27a', '#c8962e'], gold: true }],
+  lanternsky: [{ k: 'glow', n: 40, c: ['#ffb35c', '#ff7a9c', '#ffe2a0'], rise: true, blend: 'normal' }],
   cinema: [{ k: 'glow', n: 40, c: ['#e8b86a', '#f3cf92', '#d9a05a'], big: true, blend: 'normal' }, { k: 'flake', n: 26, c: ['#c9a24f', '#e8cf8f'], gold: true }],
 };
 
 /** Pale themes need more fill light, or soft pinks and whites shade to grey. */
-const LIGHT_THEMES = new Set(['floral', 'editorial', 'minimal']);
+const LIGHT_THEMES = new Set(['floral', 'editorial', 'minimal', 'shoreline', 'phulkari']);
 
 const SIZE = { petal: 0.34, leaf: 0.34, flake: 0.14, diamond: 0.2, paper: 0.3, bloom: 0.3, lantern: 0.34 };
 const SPEED = { petal: 0.3, leaf: 0.3, flake: 0.22, diamond: 0.14, paper: 0.18, bloom: 0.26, lantern: 0.12, glow: 0.16 };

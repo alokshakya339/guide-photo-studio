@@ -8,6 +8,12 @@ export const DEFAULT_SITE = {
   whatsapp: '919205128749',
   email: 'Guidestudio7@gmail.com',
   hours: 'Monday – Sunday, 9 AM – 9 PM',
+  // "Website offline" notice: switched on/off in Admin → Site settings. Admin and invitation pages are never blocked.
+  offline: {
+    enabled: false,
+    title: 'We’re temporarily offline',
+    message: 'Our website is down for a short while. Please call or WhatsApp us — we’re happy to help with your booking.',
+  },
   address: '2013, near AVCC Club, Arun Vihar, Sector 37, Noida, Uttar Pradesh 201301',
   mapQuery: 'Guide Photo Studio, Arun Vihar, Sector 37, Noida',
   social: {

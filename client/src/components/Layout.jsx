@@ -495,6 +495,35 @@ function useEditorialTheme() {
   }, [pathname]);
 }
 
+/** Full-screen "website offline" notice, switched on in Admin → Site settings. Shown only in the browser (after mount). */
+function OfflineNotice() {
+  const mounted = useMounted();
+  const off = SITE.offline;
+  useEffect(() => {
+    if (!mounted || !off?.enabled) return undefined;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { document.body.style.overflow = prev; };
+  }, [mounted, off?.enabled]);
+  if (!mounted || !off?.enabled) return null;
+  return createPortal(
+    <div className="offline-notice" role="alertdialog" aria-modal="true" aria-labelledby="offline-notice-title">
+      <div className="offline-notice__card">
+        <span className="offline-notice__icon" aria-hidden="true">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M2 2l20 20" /><path d="M8.5 16.5a5 5 0 0 1 7 0" /><path d="M5 12.9a10 10 0 0 1 5.2-2.8" /><path d="M19 12.9a10 10 0 0 0-2.3-1.6" /><path d="M2 8.8a15 15 0 0 1 4.2-2.6" /><path d="M22 8.8A15 15 0 0 0 11 5" /><path d="M12 20h.01" /></svg>
+        </span>
+        <h2 id="offline-notice-title">{off.title || 'We’re temporarily offline'}</h2>
+        {off.message && <p>{off.message}</p>}
+        <div className="offline-notice__actions">
+          {SITE.phoneRaw && <a className="btn btn--primary" href={`tel:${SITE.phoneRaw}`}><IconPhone /> Call {SITE.phone}</a>}
+          {SITE.whatsapp && <a className="btn btn--ghost" href={`https://wa.me/${SITE.whatsapp}`} target="_blank" rel="noreferrer"><IconWhatsApp /> WhatsApp</a>}
+        </div>
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
 export default function Layout() {
   useEditorialTheme();
   const wa = useWhatsAppVisible();
@@ -510,6 +539,7 @@ export default function Layout() {
       <TabBar />
       <InstallApp />
       <ShaadiNudge />
+      <OfflineNotice />
       <a
         className={`wa-float ${wa.scrolled ? 'is-scrolled' : ''} ${wa.hiddenHere ? 'is-hidden-here' : ''} ${wa.overForm ? 'is-over-form' : ''}`}
         href={`https://wa.me/${SITE.whatsapp}?text=${encodeURIComponent('Hi Guide Photo Studio, I would like to enquire about a shoot.')}`}

@@ -10,6 +10,9 @@ import Scroll from './templates/Scroll.jsx';
 import Codex from './templates/Codex.jsx';
 import Rajwada from './templates/Rajwada.jsx';
 import Cinema from './templates/Cinema.jsx';
+import Shoreline from './templates/Shoreline.jsx';
+import Phulkari from './templates/Phulkari.jsx';
+import LanternSky from './templates/LanternSky.jsx';
 import '../invite.css';
 import '../invite-ancient.css';
 import '../invite-rajwada.css';
@@ -18,6 +21,9 @@ import '../invite-mela.css';
 import '../invite-deco.css';
 import '../invite-minimal.css';
 import '../invite-cinema.css';
+import '../invite-shoreline.css';
+import '../invite-phulkari.css';
+import '../invite-lanternsky.css';
 
 // three.js layer: its own chunk, fetched only in the browser.
 const Scene3D = lazy(() => import('./Scene3D.jsx'));
@@ -35,6 +41,9 @@ export const TEMPLATES = {
   codex: { name: 'Royal Codex', C: Codex },
   rajwada: { name: 'Rajwada Royal', C: Rajwada },
   cinema: { name: 'Cinema Reel', C: Cinema },
+  shoreline: { name: 'Shoreline (Beach)', C: Shoreline },
+  phulkari: { name: 'Phulkari (Anand Karaj)', C: Phulkari },
+  lanternsky: { name: 'Lantern Sky (Anand Karaj)', C: LanternSky },
 };
 
 const FONTS = {

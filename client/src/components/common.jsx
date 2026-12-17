@@ -3,7 +3,7 @@ import { IconPlay } from './Icons.jsx';
 
 export function useTitle(title) {
   useEffect(() => {
-    document.title = title ? `${title} | Guide Photo Studio` : 'Guide Photo Studio | Cinematic Wedding Photography in Noida';
+    document.title = title ? `${title} | Guide Photo Studio` : 'Guide Photo Studio Noida | Photographer in Sector 37, Since 1940s';
   }, [title]);
 }
 

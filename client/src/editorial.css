@@ -1552,6 +1552,11 @@ body.ed {
 @media (max-width: 760px) { .pwa-card { left: 16px; right: 16px; width: auto; bottom: calc(86px + env(safe-area-inset-bottom)); } }
 @media (prefers-reduced-motion: reduce) { .pwa-card { animation: none; } }
 
+/* hero: drag / swipe between slides */
+.ehero { touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; }
+.ehero.is-dragging { cursor: grabbing; }
+.ehero a, .ehero button { cursor: pointer; }
+
 /* ---------- Home hero on phones: clear of the tab bar, readable over any photo, balanced buttons ---------- */
 @media (max-width: 640px) {
   .ehero { height: 100svh; min-height: 600px; }

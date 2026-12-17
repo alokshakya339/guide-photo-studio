@@ -53,7 +53,7 @@ function publicView(inv) {
     theme: f.customTheme ? o.theme || {} : {},
     rsvpEnabled: f.rsvp && o.rsvpEnabled, rsvpDeadline: o.rsvpDeadline, wishesEnabled: f.wishes && o.wishesEnabled,
     showStudioCta: o.showStudioCta, hashtag: o.hashtag || '',
-    couple: o.couple || {}, timeline: o.timeline || [], family: o.family || [], contacts: o.contacts || [],
+    couple: o.couple || {}, timeline: o.timeline || [], family: o.family || [], contacts: o.contacts || [], essentials: o.essentials || [],
     features: { envelope: f.envelope, countdown: f.countdown, animations: f.animations },
   };
 }
@@ -167,7 +167,7 @@ export const upload = multer({ storage: multer.memoryStorage(), limits: { fileSi
 /** Film loops the Cinema Reel design can show in its hero window (keys of SCENES in client Cinema.jsx). */
 const HERO_SCENES = ['meadow', 'blossom', 'lotus', 'fireflies', 'portal', 'photo'];
 
-export const EDITABLE = ['template', 'partner1', 'partner2', 'families', 'headline', 'weddingDate', 'city', 'story', 'coverPhoto', 'couplePhoto', 'heroScene', 'gallery', 'music', 'musicTitle', 'events', 'theme', 'rsvpEnabled', 'rsvpDeadline', 'wishesEnabled', 'showStudioCta', 'hashtag', 'couple', 'timeline', 'family', 'contacts', 'package', 'client', 'paymentStatus', 'notes'];
+export const EDITABLE = ['template', 'partner1', 'partner2', 'families', 'headline', 'weddingDate', 'city', 'story', 'coverPhoto', 'couplePhoto', 'heroScene', 'gallery', 'music', 'musicTitle', 'events', 'theme', 'rsvpEnabled', 'rsvpDeadline', 'wishesEnabled', 'showStudioCta', 'hashtag', 'couple', 'timeline', 'family', 'contacts', 'essentials', 'package', 'client', 'paymentStatus', 'notes'];
 
 export function validateInvite(b, { partial = false } = {}) {
   const f = {};
@@ -202,6 +202,7 @@ export function pick(b, fields = EDITABLE) {
   const list = (v) => (Array.isArray(v) ? v : []);
   if (out.timeline) out.timeline = list(out.timeline).slice(0, 12).map((t) => ({ year: squish(t?.year, 20), title: squish(t?.title, 80), text: clip(t?.text, 400) })).filter((t) => t.title || t.text);
   if (out.family) out.family = list(out.family).slice(0, 12).map((m) => ({ name: squish(m?.name, 80), relation: squish(m?.relation, 80), photo: media(m?.photo) })).filter((m) => m.name);
+  if (out.essentials) out.essentials = list(out.essentials).slice(0, 8).map((m) => ({ label: squish(m?.label, 40), text: clip(m?.text, 300) })).filter((m) => m.label && m.text);
   if (out.contacts) out.contacts = list(out.contacts).slice(0, 6).map((m) => ({ name: squish(m?.name, 80), role: squish(m?.role, 80), phone: String(m?.phone || '').replace(/[^\d+]/g, '').slice(0, 16) })).filter((m) => m.name && m.phone);
   return out;
 }

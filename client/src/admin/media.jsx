@@ -260,7 +260,7 @@ export async function uploadVideo(call, token, file, onProgress) {
   return JSON.parse(await send('POST', `${BASE}/api/admin/cms/video/upload`, fd, { Authorization: `Bearer ${token}` })).url;
 }
 
-export function ImageListField({ label, value = [], onChange, call, token, withAlt = false, videos = false }) {
+export function ImageListField({ label, value = [], onChange, call, token, withAlt = false, withFocus = false, videos = false }) {
   const [open, setOpen] = useState(false);
   const [vid, setVid] = useState(null); // upload progress 0..1 while a video uploads
   const vidInput = useRef(null);
@@ -327,6 +327,15 @@ export function ImageListField({ label, value = [], onChange, call, token, withA
               </div>
               {withAlt && (
                 <input value={it.alt || ''} placeholder="Alt text" onChange={(e) => out(items.map((x, k) => (k === i ? { ...x, alt: e.target.value } : x)))} />
+              )}
+              {withFocus && (
+                <select value={it.focus || ''} title="Which part of the photo to keep when the screen crops it (e.g. on phones)" onChange={(e) => out(items.map((x, k) => (k === i ? { ...x, focus: e.target.value } : x)))}>
+                  <option value="">Keep: centre</option>
+                  <option value="left">Keep: left</option>
+                  <option value="right">Keep: right</option>
+                  <option value="top">Keep: top</option>
+                  <option value="bottom">Keep: bottom</option>
+                </select>
               )}
             </div>
           ))}

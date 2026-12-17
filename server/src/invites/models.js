@@ -36,6 +36,8 @@ const invitationSchema = new Schema(
     },
     timeline: [{ _id: false, year: { type: String, trim: true, maxlength: 20 }, title: { type: String, trim: true, maxlength: 80 }, text: { type: String, trim: true, maxlength: 400 } }],
     family: [{ _id: false, name: { type: String, trim: true, maxlength: 80 }, relation: { type: String, trim: true, maxlength: 80 }, photo: { type: String, default: '' } }],
+    // "Things to know" for guests: weather, stay, parking… (Shoreline theme; label + short text)
+    essentials: [{ _id: false, label: { type: String, trim: true, maxlength: 40 }, text: { type: String, trim: true, maxlength: 300 } }],
     contacts: [{ _id: false, name: { type: String, trim: true, maxlength: 80 }, role: { type: String, trim: true, maxlength: 80 }, phone: { type: String, trim: true, maxlength: 20 } }],
     // media
     coverPhoto: { type: String, default: '' },

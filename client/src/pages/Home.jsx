@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useApi } from '../api.js';
 import { SITE, formatINR } from '../site.js';
@@ -30,21 +30,52 @@ function Hero() {
   const rest = String(h.titleRest || '');
   const [i, setI] = useState(0);
   const [w, setW] = useState(0);
+  const [dragging, setDragging] = useState(false);
+  const drag = useRef(null);
+  const go = (d) => setI((n) => (n + d + slides.length) % slides.length);
+  // Auto-advance; restarts after every change, so a manual swipe gets a full 6s before the next slide.
   useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
-    const t = setInterval(() => setI((n) => (n + 1) % slides.length), 6000);
-    const u = WORDS.length > 1 ? setInterval(() => setW((n) => (n + 1) % WORDS.length), 2600) : null;
-    return () => { clearInterval(t); clearInterval(u); };
-  }, [slides.length, WORDS.length]);
+    if (slides.length < 2 || dragging || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
+    const t = setTimeout(() => go(1), 6000);
+    return () => clearTimeout(t);
+  }, [i, slides.length, dragging]);
+  useEffect(() => {
+    if (WORDS.length < 2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
+    const u = setInterval(() => setW((n) => (n + 1) % WORDS.length), 2600);
+    return () => clearInterval(u);
+  }, [WORDS.length]);
+
+  // Drag (mouse) or swipe (touch) sideways to change slides. Vertical swipes still scroll the page
+  // (touch-action: pan-y in CSS); presses on links and buttons are left alone.
+  const onDown = (e) => {
+    if (slides.length < 2 || e.button > 0 || e.target.closest('a, button')) return;
+    drag.current = { x: e.clientX, y: e.clientY, id: e.pointerId };
+    setDragging(true);
+  };
+  const onUp = (e) => {
+    const d = drag.current;
+    drag.current = null;
+    setDragging(false);
+    if (!d || e.type === 'pointercancel') return;
+    const dx = e.clientX - d.x;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(e.clientY - d.y)) go(dx < 0 ? 1 : -1);
+  };
 
   return (
-    <section className="ehero">
+    <section
+      className={`ehero${dragging ? ' is-dragging' : ''}`}
+      onPointerDown={onDown}
+      onPointerUp={onUp}
+      onPointerCancel={onUp}
+      onPointerLeave={(e) => drag.current && onUp(e)}
+    >
       {slides.map((s, n) => (
         <img
           key={s.src}
           src={s.src}
           alt={n === i ? s.alt : ''}
           className={`ehero__slide ${n === i ? 'is-active' : ''}`}
+          style={s.focus ? { objectPosition: s.focus } : undefined}
           fetchpriority={n === 0 ? 'high' : 'low'}
           loading={n === 0 ? 'eager' : 'lazy'}
           draggable="false"

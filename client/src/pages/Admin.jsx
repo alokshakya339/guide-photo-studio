@@ -597,6 +597,49 @@ const NAV_GROUPS = [
 ];
 const PANELS = Object.fromEntries(NAV_GROUPS.flatMap((g) => g.items.map(([k, label, C]) => [k, { label, C }])));
 
+/** Top-bar switch: Live ⇄ Offline (shows visitors the offline notice). Saves immediately. */
+function WebsiteStatus({ call }) {
+  const [online, setOnline] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const toast = useToast();
+  const [failed, setFailed] = useState(false);
+  const load = useCallback(() => {
+    setFailed(false);
+    call('/admin/cms/settings/status').then((r) => setOnline(r.online)).catch(() => setFailed(true));
+  }, [call]);
+  useEffect(load, [load]);
+  if (online == null) {
+    return (
+      <button type="button" className="adm__status is-unknown" onClick={load} disabled={!failed}
+        title={failed ? 'Couldn’t reach the server — click to try again' : 'Checking website status…'}>
+        <span className="adm__status-track"><span className="adm__status-knob" /></span>
+        <span className="adm__status-label">{failed ? 'Status unavailable · retry' : 'Checking…'}</span>
+      </button>
+    );
+  }
+  async function flip() {
+    const next = !online;
+    if (!next && !window.confirm('Take the website offline? Visitors will see the “temporarily offline” notice until you switch it back to Live.')) return;
+    setBusy(true);
+    try {
+      const r = await call('/admin/cms/settings/status', { method: 'PUT', body: { online: next } });
+      setOnline(r.online);
+      toast({ title: r.online ? 'Website is live' : 'Website is offline', message: r.online ? 'Visitors see the website normally again.' : 'Visitors now see the offline notice. Admin keeps working.' });
+    } catch (err) {
+      toast({ type: 'error', title: 'Couldn’t change website status', message: err.message });
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <button type="button" role="switch" aria-checked={online} disabled={busy} onClick={flip}
+      className={`adm__status ${online ? 'is-live' : 'is-off'}`} title={online ? 'Website is live — click to take it offline' : 'Website is offline — click to make it live'}>
+      <span className="adm__status-track"><span className="adm__status-knob" /></span>
+      <span className="adm__status-label">{busy ? 'Saving…' : online ? 'Live' : 'Offline'}</span>
+    </button>
+  );
+}
+
 export default function Admin() {
   useTitle('Admin');
   const [token, setToken] = useState(() => tokenStore.get(TOKEN_KEY));
@@ -687,6 +730,7 @@ export default function Admin() {
           <button className="adm__burger" onClick={() => setMenu(true)} aria-label="Open menu"><span /><span /><span /></button>
           <div className="adm__crumb">{group && <small>{group}</small>}<b>{label}</b></div>
           <div className="adm__top-actions">
+            <WebsiteStatus call={call} />
             <a href="/" target="_blank" rel="noreferrer" className="adm__ghost">View website ↗</a>
             <button className="adm__ghost" onClick={logout}>Sign out</button>
           </div>

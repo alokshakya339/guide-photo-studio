@@ -361,6 +361,12 @@ export function SettingsEditor({ call, token }) {
       </div>
       {msg && <p className="note note--error">{msg}</p>}
 
+      <Section title="Website offline notice" desc="The full-screen message visitors see while the website is switched Offline. Admin and invitation pages keep working.">
+        <p className="note">Turn the notice on or off with the <strong>Website status</strong> switch at the top of the admin panel. Edit its text here.</p>
+        {text('offline.title', 'Heading', { placeholder: 'We’re temporarily offline' })}
+        {text('offline.message', 'Message', { area: true, hint: 'Your phone and WhatsApp buttons are shown below it.' })}
+      </Section>
+
       <Section title="Studio">
         <div className="form__row">{text('name', 'Studio name')}{text('tagline', 'Tagline')}</div>
         {text('location', 'Service area')}
@@ -385,7 +391,7 @@ export function SettingsEditor({ call, token }) {
         {text('hero.titleRest', 'Headline (after the highlighted word)', { hint: 'Starting with a comma puts the rest on a new line.' })}
         {text('hero.lead', 'Intro paragraph', { area: true })}
         {text('hero.leadMobile', 'Short intro for phones')}
-        <ImageListField label="Hero slideshow photos" value={s.heroSlides || []} withAlt onChange={set('heroSlides')} call={call} token={token} />
+        <ImageListField label="Hero slideshow photos" value={s.heroSlides || []} withAlt withFocus onChange={set('heroSlides')} call={call} token={token} />
       </Section>
 
       <Section title="Team" desc="Shown on the Home and Our Studio pages.">
